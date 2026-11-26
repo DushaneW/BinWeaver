@@ -15,6 +15,7 @@ namespace {
 constexpr const char* kUsage =
     "Usage:\n"
     "  binweaver-cli --version | -v\n"
+    "  binweaver-cli --help | -h\n"
     "  binweaver-cli inspect <file> [--json | --html] [--no-mmap]\n"
     "  binweaver-cli fields <file>                    header field map (PE/ELF headers and tables)\n"
     "  binweaver-cli extract <file> <what> <out>      what: section:<name> segment:<n> resource:<n> overlay range:<off>:<size>\n"
@@ -172,6 +173,10 @@ int main(int argc, char** argv) {
 
     if (c == "--version" || c == "-v") {
         std::cout << "binweaver-cli " << BINWEAVER_VERSION << '\n';
+        return 0;
+    }
+    if (c == "--help" || c == "-h") {
+        std::cout << kUsage;  // an explicit request for help isn't a usage error, so this exits 0
         return 0;
     }
     if (c == "diagnostics") {

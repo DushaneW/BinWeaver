@@ -114,7 +114,7 @@ end
 ```
 
 ### Standalone Library Examples (`examples/`)
-* `binweaver-hardening-check` — Verifies binary mitigations (ASLR, DEP, CFG for PE; PIE, NX stack, RELRO for ELF). Designed as a drop-in CI/CD security gate.
+* `binweaver-hardening-check` — Gates on ASLR, DEP, and (on 64-bit) high-entropy ASLR for PE; PIE, a non-executable stack, and RELRO for ELF. Control Flow Guard and CET shadow stack are reported but informational only (not every supported toolchain enables them, so they don't fail the build). Designed as a drop-in CI/CD security gate.
 * `binweaver-deps` — Fast recursive dependency tree lister.
 
 ---

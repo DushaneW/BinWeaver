@@ -149,13 +149,15 @@ Launch `binweaver [file] [other-file]` to inspect a single binary or open a side
 
 ---
 
-## Validation & Correctness
+## Cross-checking against reference parsers
 
-BinWeaver's parsers are continuously verified against industry-standard libraries across large real-world corpora:
+These numbers come from running the scripts in `tools/` locally; they're not CI-enforced (the corpora aren't portable), so treat them as "last verified on this machine" rather than a standing guarantee. Re-run the relevant script after touching a parser before trusting new numbers.
 
-* **PE (`tools/crosscheck_pefile.py`):** Compared against `pefile` across **4,000 PE files** in `C:\Windows\System32` and `SysWOW64`. Reports **0 differences** across sections, imports, exports, `imphash`, Rich entries, resources, `RT_STRING` tables, `.pdata` exception tables, `UNWIND_INFO`, debug directories, version info, and Load Config. Authenticode signer metadata matches `Get-AuthenticodeSignature`, and image digests match across all 987 embedded signatures in `System32`. All 369 icon groups extracted from `imageres.dll.mun` decode cleanly via Pillow.
-* **.NET (`tools/crosscheck_dnfile.py`):** Compared against `dnfile` across **1,369 .NET Framework and GAC assemblies** with **0 differences**.
-* **ELF (`tools/crosscheck_pyelftools.py`):** Compared against `pyelftools` across **113 Linux shared objects** (x86-64 and AArch64 `manylinux` wheels). Reports **0 differences** across 287,854 symbols (including GNU versions), 198,639 relocations, 3,193 sections, and 1,019 segments.
+* **PE** (`tools/crosscheck_pefile.py` vs. `pefile`): 4,000 files from `C:\Windows\System32` and `SysWOW64`. Sections, imports, exports, `imphash`, Rich header, resources, `RT_STRING`, `.pdata`/`UNWIND_INFO`, debug directory, version info, and Load Config all matched. Authenticode signer metadata matched `Get-AuthenticodeSignature` on the 987 signed binaries in that set, and all 369 icon groups pulled from `imageres.dll.mun` decoded cleanly with Pillow.
+* **.NET** (`tools/crosscheck_dnfile.py` vs. `dnfile`): 1,369 .NET Framework / GAC assemblies, no differences found.
+* **ELF** (`tools/crosscheck_pyelftools.py` vs. `pyelftools`): 113 `manylinux` shared objects (x86-64 + AArch64), covering 287,854 symbols, 198,639 relocations, 3,193 sections, 1,019 segments. No differences found.
+
+If you find a case where BinWeaver disagrees with one of these, it's a bug — open an issue with the file (or a minimized reproducer).
 
 ---
 

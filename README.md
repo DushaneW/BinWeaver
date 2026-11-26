@@ -99,22 +99,16 @@ binweaver-cli match examples/rules/example.rules C:\Windows\System32
 
 ### Example Rule (`examples/rules/example.rules`)
 
-BinWeaver includes a lightweight rule engine for matching patterns, imports, and structural properties across directories or inside the GUI:
+BinWeaver includes a small, intentionally non-YARA rule engine (grammar and semantics in [`docs/RULES.md`](docs/RULES.md)) for matching byte patterns, imports, and parsed properties across directories or inside the GUI. A match is an observation, same as any `heur.*` diagnostic — not a verdict:
 
 ```text
-rule SuspiciousPackerLayout {
-    meta:
-        description = "Writable executable section with high-entropy overlay"
-    properties:
-        format == "PE"
-        has_wx_section == true
-        overlay_entropy > 7.2
-    strings:
-        $mz = { 4D 5A ?? ?? 50 45 00 00 }
-        $api = "VirtualAlloc" ascii wide
-    condition:
-        all of properties and any of strings
-}
+rule process_injection_imports
+  tags capability
+  import $alloc = kernel32.dll!VirtualAllocEx
+  import $write = kernel32.dll!WriteProcessMemory
+  import $thread = kernel32.dll!CreateRemoteThread
+  condition all
+end
 ```
 
 ### Standalone Library Examples (`examples/`)

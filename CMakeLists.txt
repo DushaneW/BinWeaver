@@ -55,6 +55,7 @@ binweaver_warnings(binweaver_core)
 
 add_executable(binweaver-cli src/cli.cpp)
 target_link_libraries(binweaver-cli PRIVATE binweaver_core)
+target_compile_definitions(binweaver-cli PRIVATE BINWEAVER_VERSION="${PROJECT_VERSION}")
 binweaver_warnings(binweaver-cli)
 
 # Examples are built by default so API changes cannot silently break them.

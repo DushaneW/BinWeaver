@@ -14,6 +14,7 @@ namespace {
 
 constexpr const char* kUsage =
     "Usage:\n"
+    "  binweaver-cli --version | -v\n"
     "  binweaver-cli inspect <file> [--json | --html] [--no-mmap]\n"
     "  binweaver-cli fields <file>                    header field map (PE/ELF headers and tables)\n"
     "  binweaver-cli extract <file> <what> <out>      what: section:<name> segment:<n> resource:<n> overlay range:<off>:<size>\n"
@@ -169,6 +170,10 @@ int main(int argc, char** argv) {
     const std::string c = argv[1];
     std::string e;
 
+    if (c == "--version" || c == "-v") {
+        std::cout << "binweaver-cli " << BINWEAVER_VERSION << '\n';
+        return 0;
+    }
     if (c == "diagnostics") {
         for (const auto& d : diagnostic_catalog())
             std::cout << std::left << std::setw(8) << severity_name(d.severity) << std::setw(36) << d.code << d.summary << '\n';

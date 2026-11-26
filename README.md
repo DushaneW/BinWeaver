@@ -11,12 +11,14 @@ BinWeaver memory-maps files strictly read-only and never executes or loads them.
 
 ---
 
-## Key Highlights
+## Design notes
 
-- **Hostile-Input Safe:** Every parser read is bounds-checked with overflow-safe arithmetic. Continuously fuzzed with libFuzzer under ASan and UBSan.
-- **Instant Large-File Loading:** Zero-copy architecture renders hex views and parses structures directly from memory-mapped pages (loads and analyzes 256 MiB binaries in ~1.1s).
-- **Battle-Tested Accuracy:** Cross-checked with **0 differences** against `pefile`, `dnfile`, and `pyelftools` across 5,500+ real-world system binaries (`System32`, `SysWOW64`, GAC, and `manylinux` wheels).
-- **CI/CD Ready:** Structured JSON output (`schema_version 2`), deterministic exit codes, custom rule matching, and standalone HTML reports.
+Parsing untrusted binaries is adversarial by nature, so a few constraints hold everywhere in the core library:
+
+- Every struct read goes through a bounds-checked accessor; there is no raw pointer arithmetic on attacker-controlled offsets. The fuzz harnesses under `fuzz/` run against every PR under ASan+UBSan.
+- The file is mapped once, read-only, and parsing works directly off that mapping. No intermediate copies, no heap churn proportional to file size. A 256 MiB binary analyzes in about a second on a mid-range laptop.
+- Output is cross-checked field-by-field against `pefile`, `dnfile`, and `pyelftools` on real `System32`/`SysWOW64`/GAC/`manylinux` corpora (scripts in `tools/`). Divergences get filed as bugs, not footnotes.
+- CLI output is machine-readable (`--json`, schema-versioned) with exit codes that distinguish "parsed fine, found issues" from "couldn't parse this".
 
 ----
 

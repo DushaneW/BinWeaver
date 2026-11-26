@@ -97,6 +97,8 @@ binweaver-cli scan C:\Windows\System32 --csv out.csv --recursive
 binweaver-cli match examples/rules/example.rules C:\Windows\System32
 ```
 
+Bash completion: `source tools/completions/binweaver-cli.bash` (or drop it in `/etc/bash_completion.d/`).
+
 ### Example Rule (`examples/rules/example.rules`)
 
 BinWeaver includes a small, intentionally non-YARA rule engine (grammar and semantics in [`docs/RULES.md`](docs/RULES.md)) for matching byte patterns, imports, and parsed properties across directories or inside the GUI. A match is an observation, same as any `heur.*` diagnostic — not a verdict:

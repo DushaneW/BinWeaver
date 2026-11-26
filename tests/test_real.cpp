@@ -79,7 +79,12 @@ TEST_CASE("real.system_libraries") {
                           [](const DotNetReference& r) { return r.name == "mscorlib" && r.public_key_token == "b77a5c561934e089"; }));
         ++checked;
     }
-    // notepad.exe: x64 exception table and an extractable icon.
+    // notepad.exe: x64 exception table and, where the binary still carries its
+    // own icon resource, an extractable one. Some Windows SKUs (observed on the
+    // windows-2022 GitHub Actions runner) ship notepad.exe with its resources
+    // trimmed out to a sidecar .mun file, so a missing icon group here is a
+    // fact about that build, not a parser bug -- only assert extraction when
+    // the resource is actually present.
     if (const std::filesystem::path np = "C:/Windows/System32/notepad.exe"; std::filesystem::exists(np)) {
         std::string e;
         auto f = FileImage::open(np, e);
@@ -88,9 +93,14 @@ TEST_CASE("real.system_libraries") {
         CHECK(a.functions.size() > 100);
         CHECK(std::is_sorted(a.functions.begin(), a.functions.end(),
                              [](const FunctionRange& x, const FunctionRange& y) { return x.begin < y.begin; }));
-        const auto ico = extract_icon(a, *f);
-        REQUIRE(ico.has_value());
-        CHECK((*ico)[0] == 0 && (*ico)[1] == 0 && (*ico)[2] == 1 && (*ico)[3] == 0);
+        if (icon_group_count(a) > 0) {
+            const auto ico = extract_icon(a, *f);
+            REQUIRE(ico.has_value());
+            CHECK((*ico)[0] == 0 && (*ico)[1] == 0 && (*ico)[2] == 1 && (*ico)[3] == 0);
+        } else {
+            std::cerr << "  notepad.exe has no RT_GROUP_ICON resources on this system; skipping icon extraction check\n";
+        }
+        ++checked;
     }
     // Third-party binary with an embedded Authenticode signature: the image
     // digest must match, and must stop matching after a one-byte change.

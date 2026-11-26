@@ -224,7 +224,9 @@ int main(int argc, char** argv) {
             }
         }
         std::cerr << rules.size() << " rule(s), " << files.size() << " file(s), " << matched_files << " matched\n";
-        return 0;
+        // Non-zero on a match so this composes with CI the same way binweaver-hardening-check does;
+        // a rule file that merely fails to parse is already caught above with a distinct exit code.
+        return matched_files > 0 ? 1 : 0;
     }
     if (c == "scan") {
         std::vector<std::filesystem::path> inputs;

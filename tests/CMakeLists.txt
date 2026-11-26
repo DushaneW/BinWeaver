@@ -44,9 +44,16 @@ add_test(NAME cli-scan COMMAND binweaver-cli scan ${CMAKE_CURRENT_SOURCE_DIR}/co
 set_tests_properties(cli-scan PROPERTIES PASS_REGULAR_EXPRESSION "scanned 2[0-9] files \\(0 unreadable\\)")
 add_test(NAME cli-match COMMAND binweaver-cli match ${PROJECT_SOURCE_DIR}/examples/rules/example.rules
                                 ${CMAKE_CURRENT_SOURCE_DIR}/corpus/pe/clean-pe32plus.dll)
-# A match now exits non-zero (see src/cli.cpp) so the test harness's own WILL_FAIL
-# convention applies here too, same as cli-inspect-malformed below.
-set_tests_properties(cli-match PROPERTIES PASS_REGULAR_EXPRESSION "fixture_exports_forwarder .*\\$fwd@0x8b0" WILL_FAIL TRUE)
+# PASS_REGULAR_EXPRESSION alone determines pass/fail here regardless of exit
+# code, so it doesn't need (and must not combine with) WILL_FAIL -- CTest
+# applies WILL_FAIL *after* the regex-based result, so pairing them here
+# would invert an already-correct "matched" result back to a reported
+# failure. The exit-code change in src/cli.cpp is covered separately by
+# cli-match-exit-nonzero below.
+set_tests_properties(cli-match PROPERTIES PASS_REGULAR_EXPRESSION "fixture_exports_forwarder .*\\$fwd@0x8b0")
+add_test(NAME cli-match-exit-nonzero COMMAND binweaver-cli match ${PROJECT_SOURCE_DIR}/examples/rules/example.rules
+                                ${CMAKE_CURRENT_SOURCE_DIR}/corpus/pe/clean-pe32plus.dll)
+set_tests_properties(cli-match-exit-nonzero PROPERTIES WILL_FAIL TRUE)
 add_test(NAME cli-extract COMMAND binweaver-cli extract ${CMAKE_CURRENT_SOURCE_DIR}/corpus/pe/clean-pe32plus.dll
                                   section:.rdata ${CMAKE_CURRENT_BINARY_DIR}/extracted-rdata.bin)
 set_tests_properties(cli-extract PROPERTIES PASS_REGULAR_EXPRESSION "wrote 1024 bytes from \\[0x600, \\+0x400\\)"

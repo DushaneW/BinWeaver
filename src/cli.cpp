@@ -518,7 +518,6 @@ int main(int argc, char** argv) {
         return 0;
     }
     if (c == "--version" || c == "version") {
-
         std::cout << "binweaver-cli " << kVersion << '\n';
         return 0;
     }
@@ -528,7 +527,6 @@ int main(int argc, char** argv) {
 
     if (c == "match") return run_match(argc, argv);
     if (c == "scan") return run_scan(argc, argv);
-
     if (c == "info") return run_info(argc, argv);
     if (c == "inspect") return run_inspect(argc, argv);
 

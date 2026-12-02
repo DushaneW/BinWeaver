@@ -96,7 +96,13 @@ void pe_heuristics(const FileImage& f, Analysis& a) {
                 diag(a, "heur.overlay.embedded_executable",
                      std::string("Overlay starts with a ") + kind + " image (dropper or self-extracting archive).",
                      r.offset);
+    for (const auto& r : a.resources)
+        if (r.offset)
+            if (const char* kind = embedded_executable(file_range(f, *r.offset, r.size)))
+                diag(a, "heur.resource.embedded_executable",
+                     "Resource " + r.type + "/" + r.name + " contains a " + kind + " image.", *r.offset);
     if (const auto* tls = a.property("TLS callbacks"); tls && *tls != "0")
+
 
         diag(a, "heur.tls.callbacks", "TLS callbacks run before the entry point: " + *tls + ".");
 }

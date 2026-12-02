@@ -130,7 +130,9 @@ const std::vector<DiagnosticInfo>& diagnostic_catalog() {
         {"heur.imports.dynamic_resolution", I, "Heuristic: very few imports including GetProcAddress."},
         {"heur.overlay.high_entropy", I, "Heuristic: a large overlay with entropy above 7.5 bits/byte."},
         {"heur.overlay.embedded_executable", W, "Heuristic: the overlay starts with a PE or ELF image."},
+        {"heur.resource.embedded_executable", W, "Heuristic: a resource holds a PE or ELF image."},
         {"heur.tls.callbacks", I,
+
  "Heuristic: TLS callbacks run code before the entry point."},
         {"heur.segment.writable_executable", W, "Heuristic: an ELF PT_LOAD segment is writable and executable."},
         {"heur.stack.executable", W, "Heuristic: PT_GNU_STACK requests an executable stack."},

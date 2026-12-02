@@ -686,3 +686,17 @@ TEST_CASE("pe.heuristics.embedded_executable") {
     put32(b, at + 0x40, 0x00004550);  // "PE\0\0"
     CHECK(has_code(run(b), "heur.overlay.embedded_executable"));
 }
+
+TEST_CASE("pe.heuristics.embedded_resource") {
+    auto b = pe::build();
+    const auto a0 = run(b);
+    REQUIRE(!a0.resources.empty() && a0.resources[0].offset.has_value());
+    CHECK(!has_code(a0, "heur.resource.embedded_executable"));
+    const auto at = static_cast<std::size_t>(*a0.resources[0].offset);
+    REQUIRE(a0.resources[0].size >= 0x44);
+    b[at] = 'M';
+    b[at + 1] = 'Z';
+    put32(b, at + 0x3c, 0x40);
+    put32(b, at + 0x40, 0x00004550);
+    CHECK(has_code(run(b), "heur.resource.embedded_executable"));
+}

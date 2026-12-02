@@ -20,33 +20,51 @@ or a score.
 - JSON output with a versioned schema, stable diagnostic codes and fixed exit
   codes make it usable in scripts and CI.
 
-## Features
+## What it reads
 
 ### PE / COFF
-* **Headers & Layout:** DOS, COFF, and Optional headers (PE32/PE32+), section tables (including COFF long names), RVA-to-offset mapping with loader rounding, data-directory validation, checksums, and overlays.
-* **Imports & Exports:** Standard and delay-load imports, `pefile`-compatible `imphash`, exports, and forwarders.
-* **Resources:** Loop-safe resource trees (type/name/language), `RT_STRING` tables, `VERSIONINFO` (fixed + string tables), manifest execution levels, and `.ico` extraction.
-* **Internals & Mitigations:** Load Config (`/GS` cookie, SafeSEH, CFG guard flags and table sizes), x64 `.pdata` exception tables with decoded `UNWIND_INFO` (prolog, unwind codes, frame registers, handlers, chaining), TLS callbacks, and base-relocation block counts.
-* **Debug & Metadata:** Full debug directory (`CodeView`/PDB, Repro hash, POGO, VC feature counters, `Ex-DllCharacteristics` including CET shadow stack), Rich header with XOR key and checksum verification, and .NET metadata (CLR header, streams, table row counts, `Module`/`Assembly`/`AssemblyRef`/`ModuleRef`, public-key tokens).
-* **Signatures:** Certificate table entries, Authenticode signer metadata, and SHA-256/SHA-1 image-digest verification.
+
+- DOS, COFF and optional headers (PE32 and PE32+), section table with COFF
+  long names, RVA to file offset translation with the loader's rounding,
+  data directory validation, checksum and overlay.
+- Regular and delay-load imports, `pefile`-compatible imphash, exports and
+  forwarders.
+- Resource tree (type, name, language) with loop detection, `RT_STRING`
+  tables, `VERSIONINFO`, manifest execution level, icon extraction to `.ico`.
+- Load config (`/GS` cookie, SafeSEH, CFG flags and table sizes), x64
+  `.pdata` with decoded `UNWIND_INFO`, TLS callbacks, base relocation blocks.
+- Debug directory (CodeView/PDB, Repro hash, POGO, VC feature counters,
+  extended DLL characteristics such as CET), Rich header with its XOR key and
+  checksum, and .NET metadata (CLR header, streams, table row counts,
+  `Module`, `Assembly`, `AssemblyRef`, `ModuleRef`, public key tokens).
+- Certificate table, Authenticode signer details and image digest check
+  (SHA-256 or SHA-1).
 
 ### ELF
-* **Core & Layout:** ELF32/ELF64, little and big-endian, extended numbering (`e_shnum`, `e_shstrndx`, `e_phnum` via section 0), sections, segments, and structural layout validation.
-* **Symbols & Linking:** Symbol tables (including `SHN_XINDEX`), GNU symbol versioning (`verdef`, `verneed`, `versym`), dynamic entries with string resolution, `RELR` relocation expansion, and `REL`/`RELA` relocations with type names for x86, x86-64, and AArch64.
-* **Notes:** `NT_GNU_BUILD_ID`, ABI tags, GNU properties, Go build info, and FDO packaging notes.
 
-### Analysis, Diff & Tooling
-* **Structural & Byte Diff:** Raw positional byte diff with changed runs alongside structural comparison (headers, sections, segments, imports, exports, versioned symbols, needed libraries, notes, resources, Rich headers, certificates) with confidence levels and explicit caveats.
-* **Heuristics:** structural observations (`heur.*`), including W+X mappings, known packer section names, high-entropy code/overlays, code without file backing, writable entry points, dynamic import resolution, TLS callbacks, executable stacks, and sectionless ELF files.
-* **Diagnostics:** stable diagnostic codes with severity levels for malformed or unusual structures; see [docs/DIAGNOSTICS.md](docs/DIAGNOSTICS.md).
-* **Search & Extraction:** Byte-accurate header field maps, section/segment/resource/overlay dumping, chunked wildcard byte search (`??`), ASCII/UTF-16 string extraction, sliding-window entropy, SHA-256 (hardware-accelerated via x86 SHA extensions), SHA-1, MD5, and multi-threaded directory scanning to CSV.
+- ELF32 and ELF64, either byte order, extended numbering through section 0,
+  sections, segments and layout checks.
+- Symbol tables including `SHN_XINDEX`, GNU symbol versions, dynamic section
+  with resolved strings, `RELR` expansion, `REL`/`RELA` relocations with type
+  names for the common architectures.
+- Notes: GNU build ID, ABI tag, GNU properties, Go build info, FDO packaging.
 
-### Out of Scope / Not Implemented
-* Disassembly, decompilation, unpacking, or emulation.
-* PE dialogs, menus, message tables, ROM images, ARM64 unwind data, .NET IL/signatures/custom attributes, Authenticode chain/root validation, nested signatures, and Rich product-ID name lookups.
-* ELF dynamic symbol recovery without section headers, DWARF debugging info, and relocation names outside x86/x86-64/AArch64.
+### Analysis
 
----
+- Structural diff (headers, sections, segments, imports, exports, versioned
+  symbols, needed libraries, notes, resources, Rich header, certificates),
+  each change marked exact or heuristic, plus a positional byte diff.
+- Heuristics (`heur.*`): W+X mappings, packer section names, high-entropy
+  code or overlays, code without file data, writable entry points, dynamic
+  import resolution, TLS callbacks, executable stacks, ELF without sections.
+- Stable diagnostic codes, listed in [docs/DIAGNOSTICS.md](docs/DIAGNOSTICS.md).
+- Header field map with offsets, extraction of sections, segments, resources
+  and overlays, wildcard byte search, ASCII/UTF-16 strings, sliding-window
+  entropy, SHA-256 (with x86 SHA extensions when present), SHA-1, MD5, and a
+  multi-threaded directory scan to CSV.
+
+What BinWeaver does not decode is listed in
+[docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
 ## Quick Start & Build
 

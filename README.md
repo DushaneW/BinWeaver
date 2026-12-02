@@ -68,6 +68,19 @@ or a score.
 What BinWeaver does not decode is listed in
 [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
+## Documentation
+
+| | |
+|---|---|
+| [docs/CLI.md](docs/CLI.md) | Every command and option of `binweaver-cli` |
+| [docs/LIBRARY.md](docs/LIBRARY.md) | Using the core library from C++ |
+| [docs/JSON.md](docs/JSON.md) | The JSON report format |
+| [docs/RULES.md](docs/RULES.md) | The rule language |
+| [docs/DIAGNOSTICS.md](docs/DIAGNOSTICS.md) | Diagnostic codes and severities |
+| [docs/LIMITATIONS.md](docs/LIMITATIONS.md) | What is not decoded |
+| [docs/BENCHMARKS.md](docs/BENCHMARKS.md) | How to measure, and one sample run |
+| [CHANGELOG.md](CHANGELOG.md) | Changes per release |
+
 ## Building
 
 Needs CMake 3.20 or newer and a C++20 compiler (GCC, Clang or MSVC). The

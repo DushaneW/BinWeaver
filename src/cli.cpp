@@ -380,7 +380,9 @@ int main(int argc, char** argv) {
         bool recursive = false;
         std::vector<std::filesystem::path> inputs;
         for (int i = 3; i < argc; ++i) {
-            if (std::string_view(argv[i]) == "--recursive") recursive = true;
+            const std::string_view arg = argv[i];
+            if (arg == "--recursive") recursive = true;
+            else if (arg.rfind("--", 0) == 0) return bad_option(arg);
             else inputs.emplace_back(argv[i]);
         }
         const auto files = collect_files(inputs, recursive);

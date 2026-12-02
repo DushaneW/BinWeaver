@@ -72,18 +72,34 @@ const char* machine_name(std::uint16_t m) {
     switch (m) {
     case 2: return "SPARC";
     case 3: return "x86";
+    case 4: return "Motorola 68000";
     case 8: return "MIPS";
+    case 10: return "MIPS RS3000 LE";
+    case 15: return "PA-RISC";
+    case 18: return "SPARC32PLUS";
     case 20: return "PowerPC";
     case 21: return "PowerPC64";
     case 22: return "S390";
     case 40: return "ARM";
+    case 42: return "SuperH";
     case 43: return "SPARC V9";
     case 50: return "IA-64";
     case 62: return "x86-64";
+    case 83: return "AVR";
+    case 92: return "OpenRISC";
+    case 94: return "Xtensa";
+    case 105: return "MSP430";
+    case 106: return "Blackfin";
+    case 164: return "Hexagon";
     case 183: return "AArch64";
+    case 190: return "CUDA";
+    case 220: return "Z80";
+    case 224: return "AMDGPU";
     case 243: return "RISC-V";
     case 247: return "BPF";
+    case 252: return "C-SKY";
     case 258: return "LoongArch";
+    case 0x9026: return "Alpha";
     default: return nullptr;
     }
 }

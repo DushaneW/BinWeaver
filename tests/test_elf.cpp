@@ -395,3 +395,17 @@ TEST_CASE("elf.relocation_names") {
     CHECK_EQ(relocation_name(62, 9999), std::string("type 9999"));
     CHECK_EQ(relocation_name(0x1234, 7), std::string("type 7"));
 }
+
+TEST_CASE("elf.machine_names") {
+    auto arch = [](std::uint16_t machine) {
+        auto b = elf::build();
+        put(b, 18, machine, 2);
+        const auto a = run(b);
+        return std::make_pair(a.architecture, has_code(a, "elf.header.machine_unknown"));
+    };
+    CHECK_EQ(arch(62).first, std::string("x86-64"));
+    CHECK_EQ(arch(164).first, std::string("Hexagon"));
+    CHECK_EQ(arch(0x9026).first, std::string("Alpha"));
+    CHECK(!arch(224).second);
+    CHECK(arch(0x7777).second);
+}

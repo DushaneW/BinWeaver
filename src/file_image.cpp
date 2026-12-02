@@ -51,9 +51,8 @@ std::unique_ptr<FileImage::Mapping> map_file(const std::filesystem::path& path, 
     if (size == 0 || size > static_cast<std::uint64_t>(std::numeric_limits<std::size_t>::max())) return nullptr;
     auto m = std::make_unique<FileImage::Mapping>();
 #ifdef _WIN32
-    // FILE_SHARE_WRITE is deliberately not granted: while mapped, other
-    // processes cannot open the file for writing, which prevents the view
-    // from changing underneath the parser.
+    // No FILE_SHARE_WRITE: while mapped, nobody can open the file for
+    // writing, so the view cannot change underneath the parser.
     m->file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
                           FILE_ATTRIBUTE_NORMAL, nullptr);
     if (m->file == INVALID_HANDLE_VALUE) return nullptr;

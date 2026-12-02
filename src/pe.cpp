@@ -1,5 +1,5 @@
-// PE/COFF image parser. References: Microsoft "PE Format" specification;
-// loader behaviour noted where BinWeaver deliberately mirrors it.
+// PE/COFF image parser. Reference: Microsoft "PE Format" specification.
+// Comments note where the parser follows the Windows loader instead.
 #include "internal.hpp"
 
 #include <algorithm>

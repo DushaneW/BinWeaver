@@ -1,5 +1,5 @@
-// A small, dependency-free rule language for byte patterns and structural
-// facts. It is deliberately much simpler than YARA (see docs/RULES.md):
+// A small rule language for byte patterns and structural facts, much
+// simpler than YARA (see docs/RULES.md):
 //
 //   rule NAME
 //     tags a b c                      (optional)

@@ -15,6 +15,7 @@ Known pefile limitations, counted as "skipped" rather than reported:
   * Rich headers that pefile decodes from a fixed 0x80 start without a "DanS"
     marker (it warns "not in Microsoft format"); BinWeaver locates "DanS".
 """
+import argparse
 import json
 import os
 import subprocess
@@ -195,15 +196,19 @@ def compare(cli, path, verbose):
     return pe, issues
 
 
+def parse_args():
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("cli", help="path to binweaver-cli")
+    p.add_argument("inputs", nargs="+", help="files or directories to compare")
+    p.add_argument("--limit", type=int, default=0, help="stop after N files (0 = no limit)")
+    p.add_argument("--verbose", action="store_true")
+    return p.parse_args()
+
+
 def main():
     sys.stdout.reconfigure(errors="backslashreplace")
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    limit = 0
-    if "--limit" in sys.argv:
-        limit = int(sys.argv[sys.argv.index("--limit") + 1])
-        args.remove(str(limit))
-    verbose = "--verbose" in sys.argv
-    cli, inputs = args[0], args[1:]
+    args = parse_args()
+    cli, inputs, limit, verbose = args.cli, args.inputs, args.limit, args.verbose
     files = collect(inputs, limit)
     compared = mismatched = skipped = 0
     by_category = {}

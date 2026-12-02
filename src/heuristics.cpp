@@ -116,7 +116,25 @@ void elf_heuristics(Analysis& a) {
             diag(a, "heur.section.high_entropy_code",
                  "Executable section '" + s.name + "' has entropy " + std::to_string(*s.entropy).substr(0, 4) +
                      " bits/byte (compressed or encrypted code).", s.offset);
+    // The loader resolves relative and empty search path entries against the
+    // current directory, so whoever controls it can supply the library.
+    for (const char* key : {"RPATH", "RUNPATH"}) {
+        const auto* paths = a.property(key);
+        if (!paths) continue;
+        std::size_t start = 0;
+        while (start <= paths->size()) {
+            const auto end = std::min(paths->find(':', start), paths->size());
+            const std::string entry = paths->substr(start, end - start);
+            if (entry.empty() || (entry[0] != '/' && entry.rfind("$ORIGIN", 0) != 0 && entry.rfind("${ORIGIN}", 0) != 0)) {
+                diag(a, "heur.elf.relative_search_path",
+                     std::string(key) + " entry '" + entry + "' is relative to the current directory.");
+                break;
+            }
+            start = end + 1;
+        }
+    }
     if (const auto* stack = a.property("Stack"); stack && stack->rfind("executable", 0) == 0)
+
         diag(a, "heur.stack.executable", "PT_GNU_STACK requests an executable stack.");
     if ((a.file_type == "Executable" || a.file_type.find("PIE") != std::string::npos) && a.sections.empty() &&
         !a.segments.empty())

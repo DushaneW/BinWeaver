@@ -218,4 +218,5 @@ times per code; the rest are counted in one `diag.suppressed` entry.
 | `heur.tls.callbacks` | info | Heuristic: TLS callbacks run code before the entry point. |
 | `heur.segment.writable_executable` | warning | Heuristic: an ELF PT_LOAD segment is writable and executable. |
 | `heur.stack.executable` | warning | Heuristic: PT_GNU_STACK requests an executable stack. |
+| `heur.elf.relative_search_path` | warning | Heuristic: RPATH/RUNPATH has an empty or relative entry. |
 | `heur.elf.no_section_headers` | info | Heuristic: an ELF executable has no section headers. |

@@ -136,7 +136,9 @@ const std::vector<DiagnosticInfo>& diagnostic_catalog() {
  "Heuristic: TLS callbacks run code before the entry point."},
         {"heur.segment.writable_executable", W, "Heuristic: an ELF PT_LOAD segment is writable and executable."},
         {"heur.stack.executable", W, "Heuristic: PT_GNU_STACK requests an executable stack."},
-        {"heur.elf.no_section_headers", I, "Heuristic: an ELF executable has no section headers."},
+        {"heur.elf.relative_search_path", W, "Heuristic: RPATH/RUNPATH has an empty or relative entry."},
+        {"heur.elf.no_section_headers", I,
+ "Heuristic: an ELF executable has no section headers."},
 
         {"elf.ident.truncated", E, "The file is shorter than e_ident."},
         {"elf.ident.class", E, "Unsupported ELF class or data encoding."},

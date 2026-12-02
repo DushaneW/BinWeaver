@@ -472,3 +472,25 @@ TEST_CASE("elf.processor_type_names") {
     put(b, 18, 0x7777, 2);
     CHECK_EQ(run(b).sections[L.index_note].kind, std::string("SHT_LOPROC+0x1"));
 }
+
+TEST_CASE("elf.heuristics.relative_search_path") {
+    elf::Layout L;
+    auto b = elf::build({}, &L);
+    CHECK(!has_code(run(b), "heur.elf.relative_search_path"));
+    put(b, L.dynamic + 16, 29, 8);  // DT_SONAME -> DT_RUNPATH "libfixture.so"
+    auto a = run(b);
+    REQUIRE(a.property("RUNPATH") != nullptr);
+    CHECK(has_code(a, "heur.elf.relative_search_path"));
+    const char soname[] = "libfixture.so";
+    const auto at = std::search(b.begin() + static_cast<std::ptrdiff_t>(L.dynstr), b.end(), soname, soname + 13);
+    REQUIRE(at != b.end());
+    auto rewrite = [&](const char* text) { std::copy_n(text, 13, at); };  // same length as the soname
+    rewrite("/opt/x:$ORIGI");
+    CHECK(has_code(run(b), "heur.elf.relative_search_path"));
+    rewrite("/opt/x:/lib64");
+    CHECK(!has_code(run(b), "heur.elf.relative_search_path"));
+    rewrite("$ORIGIN/../lb");
+    CHECK(!has_code(run(b), "heur.elf.relative_search_path"));
+    rewrite("/opt/x::/lib6");
+    CHECK(has_code(run(b), "heur.elf.relative_search_path"));
+}

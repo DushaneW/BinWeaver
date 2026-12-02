@@ -39,6 +39,10 @@ Not decoded:
 ## Other formats
 
 Only PE and ELF are parsed. Anything else is reported as `format.unknown`.
+For Mach-O, Java class, WebAssembly, ZIP, PDF, gzip and `#!` scripts the
+diagnostic and the `Detected format` property name the format, but nothing
+inside the file is decoded. COFF object files (`.obj`) have no `MZ` header
+and are reported as unknown.
 
 ## Resource limits
 

@@ -1,7 +1,6 @@
 #include "binweaver/binweaver.hpp"
 #include "binweaver/version.hpp"
 
-
 #include <algorithm>
 #include <charconv>
 #include <iomanip>

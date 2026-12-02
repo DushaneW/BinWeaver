@@ -37,9 +37,6 @@ set_tests_properties(cli-sarif PROPERTIES WILL_FAIL TRUE)
 add_test(NAME cli-sarif-content COMMAND binweaver-cli inspect ${CMAKE_CURRENT_SOURCE_DIR}/corpus/pe/clean-pe32plus.dll --sarif)
 set_tests_properties(cli-sarif-content PROPERTIES PASS_REGULAR_EXPRESSION "\"version\": \"2.1.0\".*\"name\": \"BinWeaver\"")
 add_test(NAME cli-help COMMAND binweaver-cli --help)
-
-
-
 set_tests_properties(cli-help PROPERTIES PASS_REGULAR_EXPRESSION "^Usage:")
 add_test(NAME cli-version COMMAND binweaver-cli --version)
 

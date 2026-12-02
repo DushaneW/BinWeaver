@@ -102,8 +102,6 @@ void pe_heuristics(const FileImage& f, Analysis& a) {
                 diag(a, "heur.resource.embedded_executable",
                      "Resource " + r.type + "/" + r.name + " contains a " + kind + " image.", *r.offset);
     if (const auto* tls = a.property("TLS callbacks"); tls && *tls != "0")
-
-
         diag(a, "heur.tls.callbacks", "TLS callbacks run before the entry point: " + *tls + ".");
 }
 

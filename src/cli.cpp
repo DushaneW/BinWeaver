@@ -214,7 +214,6 @@ int main(int argc, char** argv) {
         return 0;
     }
 
-
     if (c == "diagnostics") {
         for (const auto& d : diagnostic_catalog())
             std::cout << std::left << std::setw(8) << severity_name(d.severity) << std::setw(36) << d.code << d.summary << '\n';

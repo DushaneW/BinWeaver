@@ -22,6 +22,7 @@ constexpr const char* kUsage =
     "  compare <a> <b> [--json] [--all] [--exit-code]\n"
     "  scan <path>... [--recursive] [--csv <out>] [--jsonl <out>] [--jobs <n>]\n"
     "  match <rules> <path>... [--recursive]\n"
+    "  info <file>...                 one line per file: format, architecture, counts\n"
     "\n"
     "Tables and fields\n"
     "  list <file> <table> [--csv]    sections segments imports exports symbols\n"
@@ -419,6 +420,29 @@ int main(int argc, char** argv) {
         return inputs.empty() ? usage() : scan(inputs, recursive, csv_path, jsonl_path, jobs);
     }
 
+    if (c == "info") {
+        if (auto bad = unknown_flag(argc, argv, 2, {})) return bad_option(*bad);
+        int status = 0;
+        for (int i = 2; i < argc; ++i) {
+            const auto an = analyze(std::filesystem::path(argv[i]));
+            std::size_t errors = 0, warnings = 0;
+            for (const auto& d : an.diagnostics) {
+                errors += d.severity == Severity::Error;
+                warnings += d.severity == Severity::Warning;
+            }
+            std::cout << argv[i] << ": ";
+            if (an.format == Format::Unknown) {
+                const auto* other = an.property("Detected format");
+                std::cout << (other ? *other + " (not parsed)" : std::string("unknown format"));
+            } else {
+                std::cout << format_name(an.format) << ' ' << an.architecture << ' ' << an.file_type << ", "
+                          << an.sections.size() << " sections";
+            }
+            std::cout << ", " << an.file_size << " bytes, " << errors << " errors, " << warnings << " warnings\n";
+            if (errors) status = 1;
+        }
+        return status;
+    }
     if (c == "inspect") {
         if (auto bad = unknown_flag(argc, argv, 3,
                                     {{"--json", false}, {"--html", false}, {"--sarif", false}, {"--markdown", false},

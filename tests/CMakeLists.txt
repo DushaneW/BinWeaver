@@ -55,6 +55,10 @@ add_test(NAME cli-strings-section COMMAND binweaver-cli strings ${CMAKE_CURRENT_
 set_tests_properties(cli-strings-section PROPERTIES PASS_REGULAR_EXPRESSION "0x8b0  asc  KERNEL32\.ExitProcess")
 add_test(NAME cli-markdown COMMAND binweaver-cli inspect ${CMAKE_CURRENT_SOURCE_DIR}/corpus/elf/clean-elf64le.so --markdown)
 set_tests_properties(cli-markdown PROPERTIES PASS_REGULAR_EXPRESSION "^# BinWeaver report: `clean-elf64le\.so`.*## Segments")
+add_test(NAME cli-info COMMAND binweaver-cli info ${CMAKE_CURRENT_SOURCE_DIR}/corpus/pe/clean-pe32plus.dll
+                               ${CMAKE_CURRENT_SOURCE_DIR}/corpus/elf/clean-elf32be.so)
+set_tests_properties(cli-info PROPERTIES PASS_REGULAR_EXPRESSION
+                     "clean-pe32plus\.dll: PE x86-64 DLL, 3 sections, 3568 bytes, 0 errors.*clean-elf32be\.so: ELF PowerPC")
 add_test(NAME cli-help COMMAND binweaver-cli --help)
 set_tests_properties(cli-help PROPERTIES PASS_REGULAR_EXPRESSION "^Usage:")
 add_test(NAME cli-version COMMAND binweaver-cli --version)

@@ -56,6 +56,16 @@ file; `--jsonl` writes one JSON object per line with the path, size,
 format, architecture, file type, hashes, error and warning counts, the
 diagnostic codes, the Authenticode signer and any open error.
 
+### info
+
+```text
+binweaver-cli info <file>...
+```
+
+One line per file: format, architecture, file type, section count, size
+and the number of error and warning diagnostics. Exits with 1 when any file
+has errors.
+
 ### match
 
 ```text

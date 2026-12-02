@@ -38,7 +38,7 @@ constexpr std::uint32_t rotr(std::uint32_t x, int n) { return (x >> n) | (x << (
 #endif
 
 bool cpu_has_sha() {
-    unsigned a = 0, b = 0, c = 0, d = 0;
+    unsigned b = 0, c = 0;
 #ifdef _MSC_VER
     int r[4];
     __cpuid(r, 0);
@@ -49,6 +49,7 @@ bool cpu_has_sha() {
     __cpuidex(r, 7, 0);
     b = static_cast<unsigned>(r[1]);
 #else
+    unsigned a = 0, d = 0;
     if (__get_cpuid_max(0, nullptr) < 7) return false;
     __cpuid(1, a, b, c, d);
     const bool sse = (c & (1u << 9)) && (c & (1u << 19));

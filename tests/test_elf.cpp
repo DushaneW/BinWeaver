@@ -386,6 +386,7 @@ TEST_CASE("elf.relocation_names") {
     CHECK_EQ(relocation_name(40, 22), std::string("R_ARM_JUMP_SLOT"));
     CHECK_EQ(relocation_name(243, 5), std::string("R_RISCV_JUMP_SLOT"));
     CHECK_EQ(relocation_name(21, 21), std::string("R_PPC64_JMP_SLOT"));
+    CHECK_EQ(relocation_name(20, 22), std::string("R_PPC_RELATIVE"));
     CHECK_EQ(relocation_name(62, 9999), std::string("type 9999"));
     CHECK_EQ(relocation_name(0x1234, 7), std::string("type 7"));
 }

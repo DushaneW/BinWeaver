@@ -121,7 +121,10 @@ Analysis exercise(const fixtures::Bytes& bytes) {
     const auto f = FileImage::from_bytes(bytes, "mutant");
     auto a = analyze(f);
     CHECK(JsonValidator(json_report(a)).valid());
+    CHECK(JsonValidator(sarif_report(a)).valid());
     (void)text_report(a);
+    (void)html_report(a);
+    (void)markdown_report(a);
     for (const auto& d : a.diagnostics) {
         if (!find_diagnostic(d.code)) {
             CHECK(find_diagnostic(d.code) != nullptr);

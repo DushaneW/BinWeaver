@@ -62,6 +62,7 @@ const char* subsystem_name(std::uint16_t s) {
     case 13: return "EFI ROM";
     case 14: return "Xbox";
     case 16: return "Windows boot application";
+    case 17: return "Xbox code catalog";
     default: return nullptr;
     }
 }

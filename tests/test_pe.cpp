@@ -747,3 +747,12 @@ TEST_CASE("pe.machine_names") {
     CHECK_EQ(arch(0x6264), std::string("LoongArch 64"));
     CHECK_EQ(arch(0x1234), std::string("?"));
 }
+
+TEST_CASE("pe.subsystem_names") {
+    auto b = pe::build();
+    CHECK_EQ(*run(b).property("Subsystem"), std::string("Windows console"));
+    put16(b, pe::optional + 68, 17);
+    CHECK_EQ(*run(b).property("Subsystem"), std::string("Xbox code catalog"));
+    put16(b, pe::optional + 68, 99);
+    CHECK_EQ(*run(b).property("Subsystem"), std::string("unknown (99)"));
+}

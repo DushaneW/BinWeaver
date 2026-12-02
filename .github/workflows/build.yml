@@ -23,6 +23,12 @@ jobs:
       - run: cmake -S . -B build -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DBINWEAVER_BUILD_BENCH=ON
       - run: cmake --build build --parallel
       - run: ctest --test-dir build --output-on-failure
+      - name: Install and build examples/find_package against it
+        run: |
+          cmake --install build --prefix "$PWD/install"
+          cmake -S examples/find_package -B consumer -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} -DCMAKE_PREFIX_PATH="$PWD/install"
+          cmake --build consumer
+          ./consumer/binweaver-summary tests/corpus/elf/clean-elf64le.so
 
   macos:
     name: macOS AppleClang

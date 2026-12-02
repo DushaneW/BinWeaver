@@ -558,6 +558,9 @@ std::string json_report(const StructuralDiff&);
 std::string text_report(const StructuralDiff&);
 // Self-contained HTML (inline CSS, no scripts); every file-derived string is escaped.
 std::string html_report(const Analysis&);
+// SARIF 2.1.0 log with one result per diagnostic, for CI code-scanning tools.
+std::string sarif_report(const Analysis&);
+
 
 const char* format_name(Format);
 const char* severity_name(Severity);

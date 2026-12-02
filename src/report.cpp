@@ -1,4 +1,6 @@
 #include "binweaver/binweaver.hpp"
+#include "binweaver/version.hpp"
+
 
 #include <algorithm>
 #include <charconv>
@@ -544,6 +546,56 @@ std::string text_report(const StructuralDiff& d) {
         for (const auto& c : d.caveats) o << "  * " << c << '\n';
     }
     return o.str();
+}
+
+} // namespace bw
+
+namespace bw {
+
+std::string sarif_report(const Analysis& a) {
+    // Rules: the catalogued codes that occur in this file, in catalog order.
+    std::vector<const DiagnosticInfo*> rules;
+    for (const auto& info : diagnostic_catalog())
+        if (std::any_of(a.diagnostics.begin(), a.diagnostics.end(), [&](const Diagnostic& d) { return d.code == info.code; }))
+            rules.push_back(&info);
+    auto level = [](Severity s) { return s == Severity::Error ? "error" : s == Severity::Warning ? "warning" : "note"; };
+    std::string uri = a.path;
+    std::replace(uri.begin(), uri.end(), '\\', '/');
+
+    Json j;
+    j.begin_object();
+    j.key("$schema").str("https://json.schemastore.org/sarif-2.1.0.json");
+    j.key("version").str("2.1.0");
+    j.key("runs").begin_array().begin_object();
+    j.key("tool").begin_object().key("driver").begin_object();
+    j.key("name").str("BinWeaver").key("version").str(kVersion);
+    j.key("rules").begin_array();
+    for (const auto* r : rules) {
+        j.begin_object().key("id").str(r->code);
+        j.key("shortDescription").begin_object().key("text").str(r->summary).end_object();
+        j.key("defaultConfiguration").begin_object().key("level").str(level(r->severity)).end_object();
+        j.end_object();
+    }
+    j.end_array().end_object().end_object();
+    j.key("artifacts").begin_array().begin_object();
+    j.key("location").begin_object().key("uri").str(uri).end_object();
+    j.key("length").num(a.file_size);
+    j.key("hashes").begin_object().key("sha-256").str(a.sha256).end_object();
+    j.end_object().end_array();
+    j.key("results").begin_array();
+    for (const auto& d : a.diagnostics) {
+        j.begin_object().key("ruleId").str(d.code).key("level").str(level(d.severity));
+        j.key("message").begin_object().key("text").str(d.message).end_object();
+        j.key("locations").begin_array().begin_object().key("physicalLocation").begin_object();
+        j.key("artifactLocation").begin_object().key("uri").str(uri).key("index").num(0).end_object();
+        j.key("region").begin_object().key("byteOffset").num(d.offset).end_object();
+        j.end_object().end_object().end_array();
+        j.end_object();
+    }
+    j.end_array();
+    j.end_object().end_array();
+    j.end_object();
+    return j.take();
 }
 
 } // namespace bw

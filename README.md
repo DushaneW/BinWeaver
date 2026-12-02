@@ -94,6 +94,8 @@ ctest --test-dir build --output-on-failure
 binweaver-cli inspect app.exe                         # Text report (exits 1 on structural errors)
 binweaver-cli inspect libfoo.so --json                # JSON output (schema v2)
 binweaver-cli inspect app.exe --html > report.html    # Self-contained HTML report
+binweaver-cli inspect app.exe --sarif > app.sarif     # Diagnostics as SARIF 2.1.0 for code-scanning tools
+
 binweaver-cli fields app.exe                          # Dump every header field with offset and value
 binweaver-cli diagnostics                             # List every diagnostic code
 

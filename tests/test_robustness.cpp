@@ -169,7 +169,12 @@ std::string slurp(const std::filesystem::path& p) {
 } // namespace
 
 TEST_CASE("robust.json_is_valid") {
-    for (const auto& s : seeds()) CHECK(JsonValidator(json_report(analyze(FileImage::from_bytes(s)))).valid());
+    for (const auto& s : seeds()) {
+        const auto a = analyze(FileImage::from_bytes(s));
+        CHECK(JsonValidator(json_report(a)).valid());
+        CHECK(JsonValidator(sarif_report(a)).valid());
+    }
+
     CHECK(JsonValidator("{\"a\": [1, 2.5, -3e2, true, null, \"x\\u0001\"]}").valid());
     CHECK(!JsonValidator("{\"a\": [1, 2,]}").valid());
     CHECK(!JsonValidator("{\"a\": \"\x01\"}").valid());

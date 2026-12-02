@@ -15,7 +15,8 @@ namespace {
 
 constexpr const char* kUsage =
     "Usage:\n"
-    "  binweaver-cli inspect <file> [--json | --html] [--no-mmap]\n"
+    "  binweaver-cli inspect <file> [--json | --html | --sarif] [--no-mmap]\n"
+
     "  binweaver-cli fields <file>                    header field map (PE/ELF headers and tables)\n"
     "  binweaver-cli extract <file> <what> <out>      what: section:<name> segment:<n> resource:<n> overlay range:<off>:<size>\n"
     "  binweaver-cli compare <a> <b> [--json] [--all]\n"
@@ -282,12 +283,16 @@ int main(int argc, char** argv) {
     }
 
     if (c == "inspect") {
-        if (auto bad = unknown_flag(argc, argv, 3, {{"--json", false}, {"--html", false}, {"--no-mmap", false}}))
+        if (auto bad = unknown_flag(argc, argv, 3,
+                                    {{"--json", false}, {"--html", false}, {"--sarif", false}, {"--no-mmap", false}}))
             return bad_option(*bad);
         const auto mode = has_flag(argc, argv, 3, "--no-mmap") ? FileImage::Mode::Read : FileImage::Mode::Auto;
         auto f = FileImage::open(argv[2], e, FileImage::kDefaultMaxSize, mode);
         Analysis a = f ? analyze(*f) : analyze(argv[2]);
-        std::cout << (has_flag(argc, argv, 3, "--json") ? json_report(a) : has_flag(argc, argv, 3, "--html") ? html_report(a) : text_report(a));
+        if (has_flag(argc, argv, 3, "--json")) std::cout << json_report(a);
+        else if (has_flag(argc, argv, 3, "--html")) std::cout << html_report(a);
+        else if (has_flag(argc, argv, 3, "--sarif")) std::cout << sarif_report(a);
+        else std::cout << text_report(a);
         return a.has_errors() ? 1 : 0;
     }
 

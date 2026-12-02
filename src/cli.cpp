@@ -431,6 +431,11 @@ int main(int argc, char** argv) {
                 warnings += d.severity == Severity::Warning;
             }
             std::cout << argv[i] << ": ";
+            if (!an.diagnostics.empty() && an.diagnostics[0].code == "file.open") {
+                std::cout << an.diagnostics[0].message << '\n';
+                status = 1;
+                continue;
+            }
             if (an.format == Format::Unknown) {
                 const auto* other = an.property("Detected format");
                 std::cout << (other ? *other + " (not parsed)" : std::string("unknown format"));

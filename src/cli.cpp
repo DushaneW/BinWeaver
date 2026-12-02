@@ -28,7 +28,7 @@ constexpr const char* kUsage =
     "  list <file> <table> [--csv]    sections segments imports exports symbols\n"
     "                                 relocations resources dynamic notes\n"
     "  fields <file>                  every header field with its offset\n"
-    "  diagnostics                    the diagnostic code catalog\n"
+    "  diagnostics [--json]           the diagnostic code catalog\n"
     "\n"
     "Bytes\n"
     "  hash <file> [--all]            SHA-256; --all adds MD5, SHA-1, imphash\n"
@@ -363,6 +363,19 @@ int main(int argc, char** argv) {
     }
 
     if (c == "diagnostics") {
+        if (auto bad = unknown_flag(argc, argv, 2, {{"--json", false}})) return bad_option(*bad);
+        if (has_flag(argc, argv, 2, "--json")) {
+            std::cout << "[\n";
+            const auto& catalog = diagnostic_catalog();
+            for (std::size_t i = 0; i < catalog.size(); ++i) {
+                const auto& d = catalog[i];
+                std::cout << "  {\"code\": " << json_quote(d.code) << ", \"severity\": " << json_quote(severity_name(d.severity))
+                          << ", \"summary\": " << json_quote(d.summary) << ", \"retired\": " << (d.retired ? "true" : "false")
+                          << (i + 1 < catalog.size() ? "},\n" : "}\n");
+            }
+            std::cout << "]\n";
+            return 0;
+        }
         for (const auto& d : diagnostic_catalog())
             std::cout << std::left << std::setw(8) << severity_name(d.severity) << std::setw(36) << d.code << d.summary << '\n';
         return 0;

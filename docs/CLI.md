@@ -100,8 +100,9 @@ with its file offset and value.
 
 ### diagnostics
 
-Prints the diagnostic code catalog: severity, code and summary. The same
-list with explanations is in [DIAGNOSTICS.md](DIAGNOSTICS.md).
+Prints the diagnostic code catalog: severity, code and summary, or a JSON
+array of `{code, severity, summary, retired}` with `--json`. The same list
+with explanations is in [DIAGNOSTICS.md](DIAGNOSTICS.md).
 
 ## Bytes
 

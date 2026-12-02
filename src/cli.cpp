@@ -19,7 +19,8 @@ constexpr const char* kUsage =
     "  binweaver-cli fields <file>                    header field map (PE/ELF headers and tables)\n"
     "  binweaver-cli extract <file> <what> <out>      what: section:<name> segment:<n> resource:<n> overlay range:<off>:<size>\n"
     "  binweaver-cli compare <a> <b> [--json] [--all]\n"
-    "  binweaver-cli hash <file>\n"
+    "  binweaver-cli hash <file> [--all]             SHA-256; --all adds MD5, SHA-1 and the PE imphash\n"
+
     "  binweaver-cli entropy <file> [--window <bytes>]\n"
     "  binweaver-cli locate <file> <offset>        regions containing a file offset\n"
     "  binweaver-cli map <file> <address>          PE RVA / ELF virtual address -> file offset\n"
@@ -291,7 +292,7 @@ int main(int argc, char** argv) {
     }
 
     const std::pair<std::string_view, std::vector<Flag>> command_flags[] = {
-        {"hash", {}},
+        {"hash", {{"--all", false}}},
         {"entropy", {{"--window", true}}},
         {"compare", {{"--json", false}, {"--all", false}}},
         {"locate", {}},
@@ -314,7 +315,14 @@ int main(int argc, char** argv) {
         return 1;
     }
     if (c == "hash") {
-        std::cout << sha256(a->bytes()) << '\n';
+        if (!has_flag(argc, argv, 3, "--all")) {
+            std::cout << sha256(a->bytes()) << '\n';
+            return 0;
+        }
+        std::cout << "md5      " << md5(a->bytes()) << "\nsha1     " << sha1(a->bytes()) << "\nsha256   "
+                  << sha256(a->bytes()) << '\n';
+        const auto an = analyze(*a);
+        if (!an.imphash.empty()) std::cout << "imphash  " << an.imphash << '\n';
         return 0;
     }
     if (c == "entropy") {

@@ -30,7 +30,10 @@ add_test(NAME cli-unknown-option COMMAND binweaver-cli inspect ${CMAKE_CURRENT_S
 set_tests_properties(cli-unknown-option PROPERTIES WILL_FAIL TRUE)
 add_test(NAME cli-unknown-option-message COMMAND binweaver-cli strings ${CMAKE_CURRENT_SOURCE_DIR}/corpus/misc/empty.bin --utf8)
 set_tests_properties(cli-unknown-option-message PROPERTIES PASS_REGULAR_EXPRESSION "unknown option --utf8")
+add_test(NAME cli-hash-all COMMAND binweaver-cli hash ${CMAKE_CURRENT_SOURCE_DIR}/corpus/pe/clean-pe32plus.dll --all)
+set_tests_properties(cli-hash-all PROPERTIES PASS_REGULAR_EXPRESSION "md5      [0-9a-f]+\nsha1     [0-9a-f]+\nsha256   [0-9a-f]+\nimphash  [0-9a-f]+")
 add_test(NAME cli-help COMMAND binweaver-cli --help)
+
 
 set_tests_properties(cli-help PROPERTIES PASS_REGULAR_EXPRESSION "^Usage:")
 add_test(NAME cli-version COMMAND binweaver-cli --version)

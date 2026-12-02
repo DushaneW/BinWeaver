@@ -598,3 +598,82 @@ std::string sarif_report(const Analysis& a) {
 }
 
 } // namespace bw
+
+namespace bw {
+namespace {
+// File-derived text as a Markdown code span that cannot break out of a table
+// cell: non-printable bytes are escaped by printable(), and the two
+// characters that end a span or a cell are written as \x escapes too.
+std::string md(std::string_view raw) {
+    if (raw.empty()) return {};
+    std::string out = "`";
+    for (char ch : printable(raw)) {
+        if (ch == '`') out += "\\x60";
+        else if (ch == '|') out += "\\x7c";
+        else out += ch;
+    }
+    return out + '`';
+}
+} // namespace
+
+std::string markdown_report(const Analysis& a) {
+    constexpr std::size_t kListLimit = 200;
+    std::ostringstream o;
+    const auto slash = a.path.find_last_of("/\\");
+    o << "# BinWeaver report: " << md(slash == std::string::npos ? a.path : a.path.substr(slash + 1)) << "\n\n"
+      << "| | |\n|---|---|\n"
+      << "| Path | " << md(a.path) << " |\n"
+      << "| Size | " << a.file_size << " bytes |\n"
+      << "| SHA-256 | `" << a.sha256 << "` |\n"
+      << "| Format | " << format_name(a.format) << ", " << md(a.file_type) << " |\n"
+      << "| Architecture | " << md(a.architecture) << ", " << a.bitness << ", " << a.byte_order << " |\n"
+      << "| Entry point | `" << hex(a.entry_point) << "` |\n"
+      << "| Structural errors | " << (a.structurally_valid ? "none" : "yes, see diagnostics") << " |\n";
+    if (!a.properties.empty()) {
+        o << "\n## Properties\n\n| Property | Value |\n|---|---|\n";
+        for (const auto& [k, v] : a.properties) o << "| " << md(k) << " | " << md(v) << " |\n";
+    }
+    auto table = [&](const char* title, const std::vector<Section>& list) {
+        if (list.empty()) return;
+        o << "\n## " << title << "\n\n| Name | Kind | Offset | Size | Address | Flags | Entropy |\n"
+          << "|---|---|---:|---:|---:|---|---:|\n";
+        for (const auto& sec : list) {
+            std::ostringstream e;
+            if (sec.entropy) e << std::fixed << std::setprecision(2) << *sec.entropy;
+            o << "| " << md(sec.name) << " | " << sec.kind << " | `" << hex(sec.offset) << "` | `" << hex(sec.size)
+              << "` | `" << hex(sec.address) << "` | " << sec.flags_text << " | " << e.str() << " |\n";
+        }
+    };
+    table("Sections", a.sections);
+    table("Segments", a.segments);
+    if (!a.imports.empty()) {
+        o << "\n## Imports (" << a.imports.size() << ")\n\n| Library | Function |\n|---|---|\n";
+        for (std::size_t i = 0; i < a.imports.size() && i < kListLimit; ++i) {
+            const auto& imp = a.imports[i];
+            o << "| " << md(imp.library) << " | "
+              << (imp.ordinal ? "#" + std::to_string(*imp.ordinal) : md(imp.name)) << (imp.delayed ? " (delay-load)" : "")
+              << " |\n";
+        }
+        if (a.imports.size() > kListLimit) o << "\n" << a.imports.size() - kListLimit << " more imports not shown.\n";
+    }
+    if (!a.exports.empty()) {
+        o << "\n## Exports (" << a.exports.size() << ")\n\n| Ordinal | Name | RVA | Forwarder |\n|---:|---|---:|---|\n";
+        for (std::size_t i = 0; i < a.exports.size() && i < kListLimit; ++i) {
+            const auto& e = a.exports[i];
+            o << "| " << e.ordinal << " | " << md(e.name) << " | `" << hex(e.rva) << "` | " << md(e.forwarder) << " |\n";
+        }
+        if (a.exports.size() > kListLimit) o << "\n" << a.exports.size() - kListLimit << " more exports not shown.\n";
+    }
+    o << "\n## Diagnostics (" << a.diagnostics.size() << ")\n\n";
+    if (a.diagnostics.empty()) {
+        o << "None.\n";
+    } else {
+        o << "| Severity | Code | Offset | Message |\n|---|---|---:|---|\n";
+        for (const auto& d : a.diagnostics)
+            o << "| " << severity_name(d.severity) << " | `" << d.code << "` | `" << hex(d.offset) << "` | "
+              << md(d.message) << " |\n";
+    }
+    return o.str();
+}
+
+} // namespace bw

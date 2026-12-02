@@ -507,3 +507,16 @@ TEST_CASE("core.hex") {
     CHECK_EQ(hex(0x1000), std::string("0x1000"));
     CHECK_EQ(hex(~std::uint64_t{0}), std::string("0xffffffffffffffff"));
 }
+
+TEST_CASE("core.markdown_report_escapes") {
+    // A section name with Markdown table and code-span delimiters.
+    Analysis a;
+    a.path = "dir/evil|`name`.bin";
+    Section s;
+    s.name = "a|b`c";
+    a.sections.push_back(s);
+    const auto md = markdown_report(a);
+    CHECK(md.find(R"(# BinWeaver report: `evil\x7c\x60name\x60.bin`)") != std::string::npos);
+    CHECK(md.find(R"(| `a\x7cb\x60c` |)") != std::string::npos);
+    CHECK(md.find("a|b") == std::string::npos);
+}

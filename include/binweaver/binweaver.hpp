@@ -562,6 +562,8 @@ std::string text_report(const StructuralDiff&);
 std::string html_report(const Analysis&);
 // SARIF 2.1.0 log with one result per diagnostic, for CI code-scanning tools.
 std::string sarif_report(const Analysis&);
+// GitHub-flavoured Markdown summary; file-derived text is put in code spans.
+std::string markdown_report(const Analysis&);
 
 const char* format_name(Format);
 const char* severity_name(Severity);

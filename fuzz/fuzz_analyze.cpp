@@ -15,6 +15,7 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
     (void)text_report(a);
     (void)html_report(a);
     (void)sarif_report(a);
+    (void)markdown_report(a);
     for (const auto& d : a.diagnostics)
         if (!find_diagnostic(d.code)) std::abort();  // every emitted code must be catalogued
     for (const auto& m : a.mappings) {

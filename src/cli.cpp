@@ -16,7 +16,7 @@ namespace {
 
 constexpr const char* kUsage =
     "Usage:\n"
-    "  binweaver-cli inspect <file> [--json | --html | --sarif] [--no-mmap]\n"
+    "  binweaver-cli inspect <file> [--json | --html | --sarif | --markdown] [--no-mmap]\n"
 
     "  binweaver-cli fields <file>                    header field map (PE/ELF headers and tables)\n"
     "  binweaver-cli list <file> <table> [--csv]      table: sections segments imports exports\n"
@@ -430,7 +430,8 @@ int main(int argc, char** argv) {
 
     if (c == "inspect") {
         if (auto bad = unknown_flag(argc, argv, 3,
-                                    {{"--json", false}, {"--html", false}, {"--sarif", false}, {"--no-mmap", false}}))
+                                    {{"--json", false}, {"--html", false}, {"--sarif", false}, {"--markdown", false},
+                                     {"--no-mmap", false}}))
             return bad_option(*bad);
         const auto mode = has_flag(argc, argv, 3, "--no-mmap") ? FileImage::Mode::Read : FileImage::Mode::Auto;
         auto f = FileImage::open(argv[2], e, FileImage::kDefaultMaxSize, mode);
@@ -438,6 +439,7 @@ int main(int argc, char** argv) {
         if (has_flag(argc, argv, 3, "--json")) std::cout << json_report(a);
         else if (has_flag(argc, argv, 3, "--html")) std::cout << html_report(a);
         else if (has_flag(argc, argv, 3, "--sarif")) std::cout << sarif_report(a);
+        else if (has_flag(argc, argv, 3, "--markdown")) std::cout << markdown_report(a);
         else std::cout << text_report(a);
         return a.has_errors() ? 1 : 0;
     }

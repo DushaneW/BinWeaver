@@ -644,6 +644,26 @@ int run_icon(const bw::FileImage& file, int argc, char** argv) {
     return 0;
 }
 
+// Structural and byte diff of argv[2] and argv[3].
+int run_compare(const bw::FileImage& file, int argc, char** argv) {
+    using namespace bw;
+    std::string e;
+    if (argc < 4) return usage();
+    auto b = FileImage::open(argv[3], e);
+    if (!b) {
+        std::cerr << argv[3] << ": " << e << '\n';
+        return 1;
+    }
+    DiffOptions options;
+    options.include_unchanged = has_flag(argc, argv, 4, "--all");
+    const auto d = diff_structure(analyze(file), file, analyze(*b), *b, options);
+    std::cout << (has_flag(argc, argv, 4, "--json") ? json_report(d) : text_report(d));
+    if (!has_flag(argc, argv, 4, "--exit-code")) return 0;
+    const bool differs = d.raw.changed > 0 || d.raw.size_a != d.raw.size_b ||
+                         d.count(ChangeKind::Added) + d.count(ChangeKind::Removed) + d.count(ChangeKind::Modified) > 0;
+    return differs ? 1 : 0;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -714,22 +734,7 @@ int main(int argc, char** argv) {
         }
         return 0;
     }
-    if (c == "compare") {
-        if (argc < 4) return usage();
-        auto b = FileImage::open(argv[3], e);
-        if (!b) {
-            std::cerr << argv[3] << ": " << e << '\n';
-            return 1;
-        }
-        DiffOptions options;
-        options.include_unchanged = has_flag(argc, argv, 4, "--all");
-        const auto d = diff_structure(analyze(*a), *a, analyze(*b), *b, options);
-        std::cout << (has_flag(argc, argv, 4, "--json") ? json_report(d) : text_report(d));
-        if (!has_flag(argc, argv, 4, "--exit-code")) return 0;
-        const bool differs = d.raw.changed > 0 || d.raw.size_a != d.raw.size_b ||
-                             d.count(ChangeKind::Added) + d.count(ChangeKind::Removed) + d.count(ChangeKind::Modified) > 0;
-        return differs ? 1 : 0;
-    }
+    if (c == "compare") return run_compare(*a, argc, argv);
     if (c == "locate" || c == "map") {
         if (argc < 4) return usage();
         auto n = parse_number(argv[3]);

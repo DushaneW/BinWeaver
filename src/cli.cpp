@@ -364,6 +364,54 @@ int usage() {
     return 2;
 }
 
+// Runs a rule file over files and directories; see docs/RULES.md.
+int run_match(int argc, char** argv) {
+    using namespace bw;
+    std::string e;
+    if (argc < 4) return usage();
+    std::ifstream in(argv[2], std::ios::binary);
+    if (!in) {
+        std::cerr << "cannot read " << argv[2] << '\n';
+        return 1;
+    }
+    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    std::vector<std::string> errors;
+    const auto rules = parse_rules(text, errors);
+    for (const auto& er : errors) std::cerr << argv[2] << ": " << er << '\n';
+    if (!errors.empty()) return 2;
+    bool recursive = false;
+    std::vector<std::filesystem::path> inputs;
+    for (int i = 3; i < argc; ++i) {
+        const std::string_view arg = argv[i];
+        if (arg == "--recursive") recursive = true;
+        else if (arg.rfind("--", 0) == 0) return bad_option(arg);
+        else inputs.emplace_back(argv[i]);
+    }
+    const auto files = collect_files(inputs, recursive);
+    std::size_t matched_files = 0, unreadable = 0;
+    for (const auto& p : files) {
+        auto f = FileImage::open(p, e);
+        if (!f) {
+            std::cerr << p.string() << ": " << e << '\n';
+            ++unreadable;
+            continue;
+        }
+        const auto an = analyze(*f);
+        const auto hits = match_rules(rules, an, *f);
+        matched_files += !hits.empty();
+        for (const auto& h : hits) {
+            std::cout << h.rule;
+            for (std::size_t t = 0; t < h.tags.size(); ++t) std::cout << (t ? "," : " [") << h.tags[t];
+            std::cout << (h.tags.empty() ? "" : "]") << ' ' << p.string();
+            for (const auto& m : h.matched) std::cout << ' ' << m.id << (m.offset ? "@" + hex(*m.offset) : std::string());
+            std::cout << '\n';
+        }
+    }
+    std::cerr << rules.size() << " rule(s), " << files.size() << " file(s), " << matched_files << " matched, "
+              << unreadable << " unreadable\n";
+    return unreadable ? 1 : 0;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -402,51 +450,7 @@ int main(int argc, char** argv) {
     }
     if (argc < 3) return usage();
 
-    if (c == "match") {
-        if (argc < 4) return usage();
-        std::ifstream in(argv[2], std::ios::binary);
-        if (!in) {
-            std::cerr << "cannot read " << argv[2] << '\n';
-            return 1;
-        }
-        const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-        std::vector<std::string> errors;
-        const auto rules = parse_rules(text, errors);
-        for (const auto& er : errors) std::cerr << argv[2] << ": " << er << '\n';
-        if (!errors.empty()) return 2;
-        bool recursive = false;
-        std::vector<std::filesystem::path> inputs;
-        for (int i = 3; i < argc; ++i) {
-            const std::string_view arg = argv[i];
-            if (arg == "--recursive") recursive = true;
-            else if (arg.rfind("--", 0) == 0) return bad_option(arg);
-            else inputs.emplace_back(argv[i]);
-        }
-        const auto files = collect_files(inputs, recursive);
-        std::size_t matched_files = 0, unreadable = 0;
-        for (const auto& p : files) {
-            auto f = FileImage::open(p, e);
-            if (!f) {
-                std::cerr << p.string() << ": " << e << '\n';
-                ++unreadable;
-                continue;
-            }
-            const auto an = analyze(*f);
-            const auto hits = match_rules(rules, an, *f);
-            matched_files += !hits.empty();
-            for (const auto& h : hits) {
-                std::cout << h.rule;
-                for (std::size_t t = 0; t < h.tags.size(); ++t) std::cout << (t ? "," : " [") << h.tags[t];
-                std::cout << (h.tags.empty() ? "" : "]") << ' ' << p.string();
-                for (const auto& m : h.matched) std::cout << ' ' << m.id << (m.offset ? "@" + hex(*m.offset) : std::string());
-                std::cout << '\n';
-            }
-        }
-        std::cerr << rules.size() << " rule(s), " << files.size() << " file(s), " << matched_files << " matched, "
-                  << unreadable << " unreadable\n";
-        return unreadable ? 1 : 0;
-
-    }
+    if (c == "match") return run_match(argc, argv);
     if (c == "scan") {
         std::vector<std::filesystem::path> inputs;
         std::string csv_path, jsonl_path;

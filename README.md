@@ -131,29 +131,43 @@ end
 * `binweaver-hardening-check`: checks header-level mitigation flags (ASLR, DEP, high-entropy ASLR for PE; PIE, non-executable stack, RELRO for ELF) and exits non-zero when one is missing, so it can gate a CI job.
 * `binweaver-deps`: lists the libraries a file imports from (PE, with import counts and delay-load marks) or its `DT_NEEDED` entries (ELF). It does not resolve them recursively.
 
-## Desktop Workbench
+## Desktop workbench
 
-Launch `binweaver [file] [other-file]` to inspect a single binary or open a side-by-side comparison (supports drag-and-drop).
+`binweaver [file] [other-file]` opens one file, or two files side by side in
+compare mode. Files can also be dropped on the window.
 
-* **Bi-Directional Synchronization:** Selecting any table row (Imports, Exports, Symbols, Relocations, Sections, Functions, etc.) highlights the exact bytes in the hex view. Moving the hex cursor updates the **Inspector** with file offset, RVA/VA, all enclosing structures, decoded integer values (little/big-endian), selection length, entropy, and SHA-256.
-* **High-Performance Hex View:** Renders visible rows directly from the memory map. Supports background wildcard search (`??`) with an interactive **Find All** results table, navigation history, and instant jumps to offsets, addresses, or the entry point.
-* **Entropy Dock:** Visualizes sliding-window entropy across the file with section boundary overlays; click anywhere on the graph to jump to that offset.
-* **Compare Mode:** Displays structural changes with confidence ratings alongside dual synchronized hex views with highlighted byte differences.
-* **Persistent Bookmarks:** Add notes to specific offsets; bookmarks are automatically indexed and restored by file SHA-256.
-
-### Keyboard Shortcuts
+- Selecting a row in any table (imports, exports, symbols, relocations,
+  sections, functions, ...) selects its bytes in the hex view. Moving the hex
+  cursor updates the inspector: file offset, RVA/VA, every structure that
+  contains the offset, decoded integers in both byte orders, and the length,
+  entropy and SHA-256 of the selection.
+- The hex view draws only the visible rows straight from the mapping. Byte
+  and text search with `??` wildcards runs in the background; Find All lists
+  every hit.
+- The entropy dock plots sliding-window entropy with section boundaries;
+  click the graph to jump there.
+- Compare mode lists structural changes next to two linked hex views with
+  the differing bytes highlighted.
+- Bookmarks with notes are stored per file, keyed by SHA-256, and come back
+  when the same file is opened again.
+- Rule files can be run against the open file (File > Run Rules).
 
 | Shortcut | Action |
-| :--- | :--- |
-| `Ctrl+G` / `Ctrl+Shift+G` | Go to File Offset / Go to RVA or Virtual Address |
-| `Ctrl+Shift+P` | Jump to Entry Point |
-| `Alt+Left` / `Alt+Right` | Navigate Back / Forward in jump history |
-| `Ctrl+F` / `F3` / `Shift+F3` | Search bytes or text (with `??` wildcards) / Next / Previous match (or diff run) |
-| `Ctrl+D` / `Ctrl+Shift+D` | Add Bookmark with note / Remove Bookmark |
-| `F2` / `Shift+F2` | Jump to Next / Previous Bookmark |
-| `Ctrl+C` | Copy selected bytes as hex string |
-| `Ctrl+Shift+E` | Export current table view (respecting active filter, sort, and column order) to CSV |
-| `F1` | Show complete live shortcut reference |
+|---|---|
+| `Ctrl+O` / `Ctrl+Shift+O` | Open / compare with another file |
+| `Ctrl+G` / `Ctrl+Shift+G` | Go to file offset / to RVA or virtual address |
+| `Ctrl+Shift+P` | Go to entry point |
+| `Alt+Left` / `Alt+Right` | Back / forward in jump history |
+| `Ctrl+F`, `F3`, `Shift+F3` | Find bytes or text, next, previous (next diff run in compare mode) |
+| `Ctrl+D` / `Ctrl+Shift+D` | Add / remove bookmark |
+| `F2` / `Shift+F2` | Next / previous bookmark |
+| `Ctrl+C` | Copy selected bytes as hex |
+| `Ctrl+Shift+S` | Save selected bytes to a file |
+| `Ctrl+E` | Export report |
+| `Ctrl+Shift+E` | Export the current table as CSV (with its filter, sort and column order) |
+| `Ctrl+H` / `Ctrl+L` | Focus hex view / table filter |
+| `Ctrl+PgUp` / `Ctrl+PgDown` | Previous / next category |
+| `F1` | List all shortcuts |
 
 ## Cross-checking
 

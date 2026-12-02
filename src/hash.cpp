@@ -1,4 +1,4 @@
-#include "binweaver/binweaver.hpp"
+#include "internal.hpp"
 
 #include <algorithm>
 #include <array>
@@ -30,15 +30,13 @@ constexpr std::array<std::uint32_t, 64> K = {
 
 constexpr std::uint32_t rotr(std::uint32_t x, int n) { return (x >> n) | (x << (32 - n)); }
 
-constexpr char kDigits[] = "0123456789abcdef";
-
 // SHA-1 and SHA-256 print their state as big-endian 32-bit words.
 template <std::size_t N>
 std::string hex_words(const std::uint32_t (&words)[N]) {
     std::string out;
     out.reserve(N * 8);
     for (auto v : words)
-        for (int s = 28; s >= 0; s -= 4) out += kDigits[(v >> s) & 0xf];
+        for (int s = 28; s >= 0; s -= 4) out += detail::kHexDigits[(v >> s) & 0xf];
     return out;
 }
 
@@ -248,8 +246,8 @@ std::string md5(std::span<const std::uint8_t> in) {
     for (auto v : h)
         for (int byte = 0; byte < 4; ++byte) {  // MD5 is little-endian
             const auto x = (v >> (8 * byte)) & 0xff;
-            out += kDigits[x >> 4];
-            out += kDigits[x & 15];
+            out += detail::kHexDigits[x >> 4];
+            out += detail::kHexDigits[x & 15];
         }
     return out;
 }

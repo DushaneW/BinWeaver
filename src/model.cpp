@@ -6,7 +6,6 @@
 namespace bw {
 
 std::string printable(std::string_view raw) {
-    static constexpr char digits[] = "0123456789abcdef";
     std::string out;
     out.reserve(raw.size());
     for (char ch : raw) {
@@ -17,18 +16,17 @@ std::string printable(std::string_view raw) {
             out += static_cast<char>(c);
         } else {
             out += "\\x";
-            out += digits[c >> 4];
-            out += digits[c & 15];
+            out += detail::kHexDigits[c >> 4];
+            out += detail::kHexDigits[c & 15];
         }
     }
     return out;
 }
 
 std::string hex(std::uint64_t value) {
-    static constexpr char digits[] = "0123456789abcdef";
     std::string out;
     do {
-        out.insert(out.begin(), digits[value & 15]);
+        out.insert(out.begin(), detail::kHexDigits[value & 15]);
         value >>= 4;
     } while (value);
     return "0x" + out;
@@ -105,12 +103,11 @@ void add_property(Analysis& a, std::string key, std::string value) {
 }
 
 std::string hex_bytes(std::span<const std::uint8_t> b, std::size_t max_bytes) {
-    static constexpr char digits[] = "0123456789abcdef";
     std::string out;
     const auto n = std::min(b.size(), max_bytes);
     for (std::size_t i = 0; i < n; ++i) {
-        out += digits[b[i] >> 4];
-        out += digits[b[i] & 15];
+        out += detail::kHexDigits[b[i] >> 4];
+        out += detail::kHexDigits[b[i] & 15];
     }
     if (b.size() > n) out += "...";
     return out;

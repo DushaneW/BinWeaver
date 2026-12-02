@@ -1,5 +1,6 @@
 #include "binweaver/binweaver.hpp"
 #include "binweaver/version.hpp"
+#include "internal.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -19,10 +20,9 @@ void append_escaped(std::string& o, std::string_view s) {
         else if (c == '\r') o += "\\r";
         else if (c == '\t') o += "\\t";
         else if (c < 32 || c == 0x7f) {
-            static constexpr char h[] = "0123456789abcdef";
             o += "\\u00";
-            o += h[c >> 4];
-            o += h[c & 15];
+            o += detail::kHexDigits[c >> 4];
+            o += detail::kHexDigits[c & 15];
         } else o += static_cast<char>(c);
     }
     o += '"';

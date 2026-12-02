@@ -45,6 +45,15 @@ int main(int argc, char** argv) {
             report("CET shadow stack", property_is(a, "CET shadow stack (CET_COMPAT)", "set"), "(informational)");
             if (a.bitness == "64-bit")
                 ok &= report("High-entropy ASLR", chars && chars->find("HIGH_ENTROPY_VA") != std::string::npos, "");
+            const auto* cookie = a.property("Security cookie (/GS)");
+            report("Security cookie (/GS)", cookie && *cookie != "none", "(informational, load config)");
+            if (a.bitness == "32-bit") {
+                // SEH-based images need a handler table; NO_SEH images have nothing to protect.
+                const bool no_seh = chars && chars->find("NO_SEH") != std::string::npos;
+                const auto* safeseh = a.property("SafeSEH handlers");
+                report("SafeSEH", no_seh || (safeseh && *safeseh != "no table"), no_seh ? "(NO_SEH)" : "(informational)");
+            }
+
         } else if (a.format == bw::Format::ELF) {
             const bool pie = a.file_type.find("PIE") != std::string::npos || a.file_type == "Shared object";
             ok &= report("PIE / position independent", pie, a.file_type.c_str());

@@ -14,6 +14,7 @@ every SHT_SYMTAB/SHT_DYNSYM (name, value, size, type, bind, section index,
 GNU version), REL/RELA relocations (offset, type, symbol index, addend), RELR
 relocation addresses, and notes (owner, type, descriptor size).
 """
+import argparse
 import json
 import os
 import subprocess
@@ -175,11 +176,18 @@ def compare(cli, path, verbose):
         return issues
 
 
+def parse_args():
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("cli", help="path to binweaver-cli")
+    p.add_argument("inputs", nargs="+", help="files or directories to compare")
+    p.add_argument("--verbose", action="store_true")
+    return p.parse_args()
+
+
 def main():
     sys.stdout.reconfigure(errors="backslashreplace")
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    verbose = "--verbose" in sys.argv
-    cli, inputs = args[0], args[1:]
+    args = parse_args()
+    cli, inputs, verbose = args.cli, args.inputs, args.verbose
     compared = differing = skipped = 0
     for f in files_in(inputs):
         issues = compare(cli, f, verbose)

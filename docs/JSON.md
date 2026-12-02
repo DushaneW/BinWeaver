@@ -16,6 +16,7 @@ and control characters are `\u00XX`-escaped.
 | Key | Type | |
 |---|---|---|
 | `schema_version` | number | |
+| `binweaver_version` | string | Version of the tool that wrote the report |
 | `path`, `file_size`, `sha256` | | The file |
 | `format` | string | `PE`, `ELF` or `Unknown` |
 | `architecture`, `bitness`, `byte_order`, `file_type` | string | `unknown` when not determined |

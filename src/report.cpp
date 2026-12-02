@@ -159,6 +159,7 @@ std::string json_report(const Analysis& a) {
     Json j;
     j.begin_object();
     j.key("schema_version").num(kJsonSchemaVersion);
+    j.key("binweaver_version").str(kVersion);
     j.key("path").str(a.path).key("file_size").num(a.file_size).key("sha256").str(a.sha256);
     j.key("format").str(format_name(a.format)).key("architecture").str(a.architecture).key("bitness").str(a.bitness);
     j.key("byte_order").str(a.byte_order).key("file_type").str(a.file_type);
@@ -297,7 +298,7 @@ std::string json_report(const Analysis& a) {
 std::string text_report(const Analysis& a) {
     constexpr std::size_t kListLimit = 200;
     std::ostringstream o;
-    o << "BinWeaver report\n"
+    o << "BinWeaver " << kVersion << " report\n"
       << "File: " << a.path << "\nSize: " << a.file_size << " bytes\nSHA-256: " << a.sha256 << "\nFormat: "
       << format_name(a.format) << " (" << a.file_type << ")\nArchitecture: " << a.architecture << " / " << a.bitness
       << " / " << a.byte_order << "\nEntry point: " << hex(a.entry_point)

@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.20)
 project(BinWeaver VERSION 0.7.0 LANGUAGES CXX)
 
+include(GNUInstallDirs)
+
 option(BINWEAVER_BUILD_GUI "Build the Qt 6 desktop UI" OFF)
 option(BINWEAVER_BUILD_TESTS "Build tests" ON)
 option(BINWEAVER_BUILD_BENCH "Build the benchmark tool" OFF)
@@ -53,7 +55,12 @@ add_library(binweaver_core
   src/report.cpp
   src/rules.cpp)
 configure_file(include/binweaver/version.hpp.in ${PROJECT_BINARY_DIR}/include/binweaver/version.hpp @ONLY)
-target_include_directories(binweaver_core PUBLIC include ${PROJECT_BINARY_DIR}/include)
+target_include_directories(binweaver_core PUBLIC
+  $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+  $<BUILD_INTERFACE:${PROJECT_BINARY_DIR}/include>
+  $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+set_target_properties(binweaver_core PROPERTIES EXPORT_NAME core)
+add_library(BinWeaver::core ALIAS binweaver_core)
 
 binweaver_warnings(binweaver_core)
 
@@ -97,6 +104,21 @@ if(BINWEAVER_BUILD_GUI)
   target_link_libraries(binweaver PRIVATE binweaver_gui)
   binweaver_warnings(binweaver)
 endif()
+
+install(TARGETS binweaver_core EXPORT BinWeaverTargets
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(TARGETS binweaver-cli RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(DIRECTORY include/binweaver DESTINATION ${CMAKE_INSTALL_INCLUDEDIR} FILES_MATCHING PATTERN "*.hpp")
+install(FILES ${PROJECT_BINARY_DIR}/include/binweaver/version.hpp DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/binweaver)
+install(EXPORT BinWeaverTargets NAMESPACE BinWeaver:: DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/BinWeaver)
+include(CMakePackageConfigHelpers)
+configure_package_config_file(cmake/BinWeaverConfig.cmake.in ${PROJECT_BINARY_DIR}/BinWeaverConfig.cmake
+                              INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/BinWeaver)
+write_basic_package_version_file(${PROJECT_BINARY_DIR}/BinWeaverConfigVersion.cmake COMPATIBILITY SameMinorVersion)
+install(FILES ${PROJECT_BINARY_DIR}/BinWeaverConfig.cmake ${PROJECT_BINARY_DIR}/BinWeaverConfigVersion.cmake
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/BinWeaver)
 
 if(BINWEAVER_BUILD_TESTS)
   enable_testing()

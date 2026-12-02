@@ -37,11 +37,12 @@ Exits with 1 when the file has error-level diagnostics.
 ### compare
 
 ```text
-binweaver-cli compare <a> <b> [--json] [--all] [--exit-code]
+binweaver-cli compare <a> <b> [--json | --brief] [--all] [--exit-code]
 ```
 
 Structural diff of two files plus a positional byte diff. `--all` also
-lists unchanged items. `--exit-code` exits with 1 when the files differ in
+lists unchanged items. `--brief` prints one line: `identical` or `differ`
+with the number of changed bytes and added, removed and modified items. `--exit-code` exits with 1 when the files differ in
 bytes or structure.
 
 ### scan

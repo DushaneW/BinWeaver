@@ -101,6 +101,9 @@ add_test(NAME cli-compare-exit-code COMMAND binweaver-cli compare ${CMAKE_CURREN
 set_tests_properties(cli-compare-exit-code PROPERTIES WILL_FAIL TRUE)
 add_test(NAME cli-compare-identical COMMAND binweaver-cli compare ${CMAKE_CURRENT_SOURCE_DIR}/corpus/elf/clean-elf64le.so
                                             ${CMAKE_CURRENT_SOURCE_DIR}/corpus/elf/clean-elf64le.so --exit-code)
+add_test(NAME cli-compare-brief COMMAND binweaver-cli compare ${CMAKE_CURRENT_SOURCE_DIR}/corpus/elf/clean-elf64le.so
+                                        ${CMAKE_CURRENT_SOURCE_DIR}/corpus/elf/clean-elf64le.so --brief)
+set_tests_properties(cli-compare-brief PROPERTIES PASS_REGULAR_EXPRESSION "^identical: 0 bytes changed, 0 added, 0 removed, 0 modified\n$")
 add_test(NAME cli-map COMMAND binweaver-cli map ${CMAKE_CURRENT_SOURCE_DIR}/corpus/pe/clean-pe32plus.dll 0x2102)
 set_tests_properties(cli-map PROPERTIES PASS_REGULAR_EXPRESSION "file offset 0x702 \\(\\.rdata\\)")
 add_test(NAME cli-scan COMMAND binweaver-cli scan ${CMAKE_CURRENT_SOURCE_DIR}/corpus --recursive --jobs 4)

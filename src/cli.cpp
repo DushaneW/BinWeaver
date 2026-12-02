@@ -19,7 +19,7 @@ constexpr const char* kUsage =
     "\n"
     "Reports\n"
     "  inspect <file> [--json | --html | --sarif | --markdown] [--no-mmap]\n"
-    "  compare <a> <b> [--json] [--all] [--exit-code]\n"
+    "  compare <a> <b> [--json | --brief] [--all] [--exit-code]\n"
     "  scan <path>... [--recursive] [--csv <out>] [--jsonl <out>] [--jobs <n>]\n"
     "  match <rules> <path>... [--recursive]\n"
     "  info <file>...                 one line per file: format, architecture, counts\n"
@@ -657,11 +657,18 @@ int run_compare(const bw::FileImage& file, int argc, char** argv) {
     DiffOptions options;
     options.include_unchanged = has_flag(argc, argv, 4, "--all");
     const auto d = diff_structure(analyze(file), file, analyze(*b), *b, options);
-    std::cout << (has_flag(argc, argv, 4, "--json") ? json_report(d) : text_report(d));
-    if (!has_flag(argc, argv, 4, "--exit-code")) return 0;
     const bool differs = d.raw.changed > 0 || d.raw.size_a != d.raw.size_b ||
                          d.count(ChangeKind::Added) + d.count(ChangeKind::Removed) + d.count(ChangeKind::Modified) > 0;
-    return differs ? 1 : 0;
+    if (has_flag(argc, argv, 4, "--json")) {
+        std::cout << json_report(d);
+    } else if (has_flag(argc, argv, 4, "--brief")) {
+        std::cout << (differs ? "differ" : "identical") << ": " << d.raw.changed << " bytes changed, "
+                  << d.count(ChangeKind::Added) << " added, " << d.count(ChangeKind::Removed) << " removed, "
+                  << d.count(ChangeKind::Modified) << " modified\n";
+    } else {
+        std::cout << text_report(d);
+    }
+    return has_flag(argc, argv, 4, "--exit-code") && differs ? 1 : 0;
 }
 
 } // namespace
@@ -692,7 +699,7 @@ int main(int argc, char** argv) {
     const std::pair<std::string_view, std::vector<Flag>> command_flags[] = {
         {"hash", {{"--all", false}}},
         {"entropy", {{"--window", true}}},
-        {"compare", {{"--json", false}, {"--all", false}, {"--exit-code", false}}},
+        {"compare", {{"--json", false}, {"--all", false}, {"--brief", false}, {"--exit-code", false}}},
         {"locate", {}},
         {"map", {}},
         {"icon", {{"--index", true}}},

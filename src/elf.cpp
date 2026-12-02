@@ -1070,6 +1070,7 @@ std::string ElfParser::describe_note(const std::string& owner, std::uint32_t typ
             return std::string(osn) + " " + std::to_string(*d.u32(4)) + "." + std::to_string(*d.u32(8)) + "." +
                    std::to_string(*d.u32(12));
         }
+        case 2: type_name = "NT_GNU_HWCAP"; return hex_bytes(desc, 32);
         case 3: {
             type_name = "NT_GNU_BUILD_ID";
             auto id = hex_bytes(desc, 64);
@@ -1117,6 +1118,26 @@ std::string ElfParser::describe_note(const std::string& owner, std::uint32_t typ
         }
         default: break;
         }
+    }
+    if (type == 1 && desc.size() >= 4 &&
+        (owner == "Android" || owner == "FreeBSD" || owner == "NetBSD" || owner == "OpenBSD")) {
+        const auto value = *d.u32(0);
+        if (owner == "Android") {
+            type_name = "NT_ANDROID_TYPE_IDENT";
+            add_property(a_, "Android API level", std::to_string(value));
+            return "API level " + std::to_string(value);
+        }
+        type_name = owner == "FreeBSD" ? "NT_FREEBSD_ABI_TAG" : owner == "NetBSD" ? "NT_NETBSD_IDENT" : "NT_OPENBSD_IDENT";
+        return owner + " version " + std::to_string(value);
+    }
+    if (owner == "stapsdt" && type == 3) {
+        // pc, base and semaphore addresses, then provider, probe name and argument strings.
+        type_name = "NT_STAPSDT";
+        const std::uint64_t words = wide_ ? 24 : 12;
+        const auto provider = d.cstring(words, desc.size());
+        const auto name = provider ? d.cstring(words + provider->size() + 1, desc.size()) : std::nullopt;
+        if (!provider || !name) return "truncated";
+        return "probe " + printable(*provider) + ":" + printable(*name);
     }
     if (owner == "Go" && type == 4) {
         type_name = "Go build ID";

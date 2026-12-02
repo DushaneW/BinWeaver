@@ -516,3 +516,26 @@ TEST_CASE("elf.notes.gnu_property_features") {
     CHECK(a.property("x86 features (GNU property)") == nullptr);
     CHECK(a.notes[0].description.find("property 0xc0000002") == 0);
 }
+
+TEST_CASE("elf.notes.other_owners") {
+    // Rewrite the 36-byte build-id note as an 8-byte owner with a 16-byte descriptor.
+    auto rewrite = [](const char (&owner)[8], std::uint32_t type, std::uint32_t value) {
+        elf::Layout L;
+        auto b = elf::build({}, &L);
+        put(b, L.note, 8, 4);
+        put(b, L.note + 4, 16, 4);
+        put(b, L.note + 8, type, 4);
+        std::copy_n(owner, 8, b.begin() + static_cast<std::ptrdiff_t>(L.note + 12));
+        put(b, L.note + 20, value, 4);
+        for (std::size_t i = 24; i < 36; ++i) b[L.note + i] = 0;
+        return run(b);
+    };
+    auto a = rewrite("Android", 1, 30);
+    REQUIRE(a.notes.size() == 1);
+    CHECK_EQ(a.notes[0].type_name, std::string("NT_ANDROID_TYPE_IDENT"));
+    CHECK_EQ(a.notes[0].description, std::string("API level 30"));
+    REQUIRE(a.property("Android API level") != nullptr);
+    a = rewrite("FreeBSD", 1, 1400097);
+    REQUIRE(a.notes.size() == 1);
+    CHECK_EQ(a.notes[0].description, std::string("FreeBSD version 1400097"));
+}

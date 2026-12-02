@@ -92,6 +92,18 @@ std::optional<std::string_view> unknown_flag(int argc, char** argv, int from, co
     return std::nullopt;
 }
 
+// Writing over the input would truncate the file while it is mapped (SIGBUS
+// on POSIX) and destroy it in any case.
+bool same_file(const std::filesystem::path& input, const std::filesystem::path& output) {
+    std::error_code ec;
+    return std::filesystem::equivalent(input, output, ec);
+}
+
+int refuse_overwrite(const char* path) {
+    std::cerr << path << ": refusing to overwrite the input file\n";
+    return 1;
+}
+
 int bad_option(std::string_view flag) {
     std::cerr << "unknown option " << flag << " (see --help)\n";
     return 2;
@@ -559,6 +571,7 @@ int main(int argc, char** argv) {
         }
         const auto an = analyze(*a);
         std::string why;
+        if (same_file(argv[2], argv[3])) return refuse_overwrite(argv[3]);
         auto ico = extract_icon(an, *a, static_cast<std::size_t>(index), &why);
         if (!ico) {
             std::cerr << "no icon: " << why << " (" << icon_group_count(an) << " icon group(s))\n";
@@ -621,6 +634,7 @@ int main(int argc, char** argv) {
             std::cerr << "nothing to extract for '" << what << "' (missing, not file-backed or outside the file)\n";
             return 1;
         }
+        if (same_file(argv[2], argv[4])) return refuse_overwrite(argv[4]);
         std::ofstream out(argv[4], std::ios::binary);
         out.write(reinterpret_cast<const char*>(a->bytes().data() + r->offset), static_cast<std::streamsize>(r->size));
         if (!out) {

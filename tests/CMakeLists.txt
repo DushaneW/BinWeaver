@@ -61,6 +61,9 @@ set_tests_properties(cli-info PROPERTIES PASS_REGULAR_EXPRESSION
                      "clean-pe32plus\.dll: PE x86-64 DLL, 3 sections, 3568 bytes, 0 errors.*clean-elf32be\.so: ELF PowerPC")
 add_test(NAME cli-info-missing COMMAND binweaver-cli info ${CMAKE_CURRENT_SOURCE_DIR}/corpus/does-not-exist)
 set_tests_properties(cli-info-missing PROPERTIES WILL_FAIL TRUE)
+add_test(NAME cli-extract-onto-input COMMAND binweaver-cli extract ${CMAKE_CURRENT_SOURCE_DIR}/corpus/pe/clean-pe32plus.dll
+                                             section:.text ${CMAKE_CURRENT_SOURCE_DIR}/corpus/pe/clean-pe32plus.dll)
+set_tests_properties(cli-extract-onto-input PROPERTIES PASS_REGULAR_EXPRESSION "refusing to overwrite the input file")
 add_test(NAME cli-help COMMAND binweaver-cli --help)
 set_tests_properties(cli-help PROPERTIES PASS_REGULAR_EXPRESSION "^Usage:")
 add_test(NAME cli-version COMMAND binweaver-cli --version)

@@ -22,7 +22,7 @@ constexpr const char* kUsage =
     "  binweaver-cli list <file> <table> [--csv]      table: sections segments imports exports\n"
     "                                                 symbols relocations resources dynamic notes\n"
     "  binweaver-cli extract <file> <what> <out>      what: section:<name> segment:<n> resource:<n> overlay range:<off>:<size>\n"
-    "  binweaver-cli compare <a> <b> [--json] [--all]\n"
+    "  binweaver-cli compare <a> <b> [--json] [--all] [--exit-code]   --exit-code: status 1 when they differ\n"
     "  binweaver-cli hash <file> [--all]             SHA-256; --all adds MD5, SHA-1 and the PE imphash\n"
 
     "  binweaver-cli entropy <file> [--window <bytes>]\n"
@@ -403,7 +403,7 @@ int main(int argc, char** argv) {
     const std::pair<std::string_view, std::vector<Flag>> command_flags[] = {
         {"hash", {{"--all", false}}},
         {"entropy", {{"--window", true}}},
-        {"compare", {{"--json", false}, {"--all", false}}},
+        {"compare", {{"--json", false}, {"--all", false}, {"--exit-code", false}}},
         {"locate", {}},
         {"map", {}},
         {"icon", {{"--index", true}}},
@@ -456,7 +456,10 @@ int main(int argc, char** argv) {
         options.include_unchanged = has_flag(argc, argv, 4, "--all");
         const auto d = diff_structure(analyze(*a), *a, analyze(*b), *b, options);
         std::cout << (has_flag(argc, argv, 4, "--json") ? json_report(d) : text_report(d));
-        return 0;
+        if (!has_flag(argc, argv, 4, "--exit-code")) return 0;
+        const bool differs = d.raw.changed > 0 || d.raw.size_a != d.raw.size_b ||
+                             d.count(ChangeKind::Added) + d.count(ChangeKind::Removed) + d.count(ChangeKind::Modified) > 0;
+        return differs ? 1 : 0;
     }
     if (c == "locate" || c == "map") {
         if (argc < 4) return usage();

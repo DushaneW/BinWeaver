@@ -832,7 +832,12 @@ void ElfParser::parse_dynamic() {
         } else if (t == 0x6ffffffb) {
             d.text = join_flags_text(v, {{1, "NOW"}, {2, "GLOBAL"}, {4, "GROUP"}, {8, "NODELETE"}, {0x10, "LOADFLTR"},
                                          {0x20, "INITFIRST"}, {0x40, "NOOPEN"}, {0x80, "ORIGIN"}, {0x100, "DIRECT"},
-                                         {0x400, "INTERPOSE"}, {0x800, "NODEFLIB"}, {0x1000, "NODUMP"},
+                                         {0x200, "TRANS"}, {0x400, "INTERPOSE"}, {0x800, "NODEFLIB"},
+                                         {0x1000, "NODUMP"}, {0x2000, "CONFALT"}, {0x4000, "ENDFILTEE"},
+                                         {0x8000, "DISPRELDNE"}, {0x10000, "DISPRELPND"}, {0x20000, "NODIRECT"},
+                                         {0x40000, "IGNMULDEF"}, {0x80000, "NOKSYMS"}, {0x100000, "NOHDR"},
+                                         {0x200000, "EDITED"}, {0x400000, "NORELOC"}, {0x800000, "SYMINTPOSE"},
+                                         {0x1000000, "GLOBAUDIT"}, {0x2000000, "SINGLETON"}, {0x4000000, "STUB"},
                                          {0x08000000, "PIE"}});
             if (v & 1) add_property(a_, "BIND_NOW", "set (DF_1_NOW)");
             if (v & 0x08000000) a_.file_type = "PIE executable";

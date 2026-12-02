@@ -426,3 +426,13 @@ TEST_CASE("elf.dynamic.textrel_flag") {
                            [](const Diagnostic& d) { return d.code == "elf.dynamic.textrel"; }),
              1);
 }
+
+TEST_CASE("elf.dynamic.flags_1_names") {
+    elf::Layout L;
+    auto b = elf::build({}, &L);
+    put(b, L.dynamic + 9 * 16 + 8, 0x08000001 | 0x20000 | 0x2000000, 8);  // NOW NODIRECT SINGLETON PIE
+    const auto a = run(b);
+    const auto it = std::find_if(a.dynamic.begin(), a.dynamic.end(), [](const DynamicEntry& d) { return d.tag == 0x6ffffffb; });
+    REQUIRE(it != a.dynamic.end());
+    CHECK_EQ(it->text, std::string("NOW NODIRECT SINGLETON PIE"));
+}

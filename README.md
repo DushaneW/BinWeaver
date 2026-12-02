@@ -66,9 +66,11 @@ or a score.
 What BinWeaver does not decode is listed in
 [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
-## Quick Start & Build
+## Building
 
-Requires **CMake 3.20+** and a **C++20 compiler** (GCC, Clang, or MSVC). The desktop GUI requires **Qt 6.4+** (`Widgets` and `Concurrent`).
+Needs CMake 3.20 or newer and a C++20 compiler (GCC, Clang or MSVC). The
+workbench also needs Qt 6.4 or newer with the `Widgets` and `Concurrent`
+modules.
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBINWEAVER_BUILD_GUI=ON
@@ -76,17 +78,14 @@ cmake --build build -j
 ctest --test-dir build --output-on-failure
 ```
 
-### CMake Options
-
-| Option | Default | Description |
-| :--- | :--- | :--- |
-| `-DBINWEAVER_BUILD_GUI` | `OFF` | Build Qt 6 desktop workbench and GUI test suite |
-| `-DBINWEAVER_BUILD_BENCH` | `OFF` | Build performance benchmark tool |
-| `-DBINWEAVER_SANITIZE` | `""` | Enable sanitizers on GCC/Clang (e.g., `"address;undefined"`) |
-| `-DBINWEAVER_FUZZ` | `OFF` | Build libFuzzer harnesses (Clang on Linux/macOS) |
-| `-DBINWEAVER_WERROR` | `OFF` | Treat compiler warnings as errors |
-
----
+| Option | Default | |
+|---|---|---|
+| `BINWEAVER_BUILD_GUI` | `OFF` | Qt workbench and its tests |
+| `BINWEAVER_BUILD_TESTS` | `ON` | Test suite |
+| `BINWEAVER_BUILD_BENCH` | `OFF` | `binweaver-bench` |
+| `BINWEAVER_SANITIZE` | empty | GCC/Clang sanitizers, e.g. `address;undefined` |
+| `BINWEAVER_FUZZ` | `OFF` | libFuzzer harness (Clang) |
+| `BINWEAVER_WERROR` | `OFF` | Treat warnings as errors |
 
 ## CLI Usage
 
@@ -132,8 +131,6 @@ end
 * `binweaver-hardening-check`: checks header-level mitigation flags (ASLR, DEP, high-entropy ASLR for PE; PIE, non-executable stack, RELRO for ELF) and exits non-zero when one is missing, so it can gate a CI job.
 * `binweaver-deps`: lists the libraries a file imports from (PE, with import counts and delay-load marks) or its `DT_NEEDED` entries (ELF). It does not resolve them recursively.
 
----
-
 ## Desktop Workbench
 
 Launch `binweaver [file] [other-file]` to inspect a single binary or open a side-by-side comparison (supports drag-and-drop).
@@ -157,8 +154,6 @@ Launch `binweaver [file] [other-file]` to inspect a single binary or open a side
 | `Ctrl+C` | Copy selected bytes as hex string |
 | `Ctrl+Shift+E` | Export current table view (respecting active filter, sort, and column order) to CSV |
 | `F1` | Show complete live shortcut reference |
-
----
 
 ## Cross-checking
 

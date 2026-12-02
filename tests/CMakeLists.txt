@@ -79,6 +79,9 @@ add_test(NAME cli-icon-none COMMAND binweaver-cli icon ${CMAKE_CURRENT_SOURCE_DI
 set_tests_properties(cli-icon-none PROPERTIES WILL_FAIL TRUE)
 add_test(NAME cli-list-debug COMMAND binweaver-cli list ${CMAKE_CURRENT_SOURCE_DIR}/corpus/pe/clean-pe32plus.dll debug)
 set_tests_properties(cli-list-debug PROPERTIES PASS_REGULAR_EXPRESSION "CodeView .*fixture.pdb")
+add_test(NAME cli-fields-csv COMMAND binweaver-cli fields ${CMAKE_CURRENT_SOURCE_DIR}/corpus/pe/clean-pe32plus.dll --csv)
+set_tests_properties(cli-fields-csv PROPERTIES PASS_REGULAR_EXPRESSION
+                     "^\"offset\",\"size\",\"structure\",\"field\",\"value\",\"text\"\n\"0x0\",\"2\",\"IMAGE_DOS_HEADER\",\"e_magic\"")
 add_test(NAME cli-help COMMAND binweaver-cli --help)
 set_tests_properties(cli-help PROPERTIES PASS_REGULAR_EXPRESSION "^Usage:")
 add_test(NAME cli-version COMMAND binweaver-cli --version)

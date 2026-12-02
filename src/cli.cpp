@@ -28,7 +28,7 @@ constexpr const char* kUsage =
     "  list <file> <table> [--csv]    sections segments imports exports symbols\n"
     "                                 relocations resources dynamic notes\n"
     "                                 directories debug diagnostics\n"
-    "  fields <file>                  every header field with its offset\n"
+    "  fields <file> [--csv]          every header field with its offset\n"
     "  diagnostics [--json]           the diagnostic code catalog\n"
     "\n"
     "Bytes\n"
@@ -518,7 +518,7 @@ int main(int argc, char** argv) {
         {"locate", {}},
         {"map", {}},
         {"icon", {{"--index", true}}},
-        {"fields", {}},
+        {"fields", {{"--csv", false}}},
         {"list", {{"--csv", false}}},
         {"extract", {}},
         {"strings", {{"--min", true}, {"--max", true}, {"--ascii", false}, {"--utf16", false}, {"--section", true}}},
@@ -630,6 +630,15 @@ int main(int argc, char** argv) {
     }
     if (c == "fields") {
         const auto an = analyze(*a);
+        if (has_flag(argc, argv, 3, "--csv")) {
+            Table t;
+            t.header = {"offset", "size", "structure", "field", "value", "text"};
+            for (const auto& fld : header_fields(an, *a))
+                t.rows.push_back({hex(fld.offset), std::to_string(fld.size), fld.structure, fld.name, hex(fld.value),
+                                  printable(fld.text)});
+            print_csv(t);
+            return 0;
+        }
         for (const auto& fld : header_fields(an, *a))
             std::cout << std::setw(10) << hex(fld.offset) << "  " << std::left << std::setw(44) << (fld.structure + "." + fld.name)
                       << std::right << fld.text << '\n';

@@ -91,7 +91,7 @@ Prints one table with aligned columns, or CSV with `--csv`. Tables:
 ### fields
 
 ```text
-binweaver-cli fields <file>
+binweaver-cli fields <file> [--csv]
 ```
 
 Every field of the fixed-layout headers (DOS, COFF, optional header, data

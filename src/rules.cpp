@@ -229,7 +229,10 @@ std::vector<RuleMatch> match_rules(const std::vector<Rule>& rules, const Analysi
         if (rule.scope == "section") {
             scope.reset();
             for (const auto& s : a.sections)
-                if (s.name == rule.scope_section && s.file_range_valid && s.size) scope = ByteRange{s.offset, s.size};
+                if (s.name == rule.scope_section && s.file_range_valid && s.size) {
+                    scope = ByteRange{s.offset, s.size};
+                    break;
+                }
         } else if (rule.scope == "overlay") {
             scope.reset();
             for (const auto& r : a.structures)

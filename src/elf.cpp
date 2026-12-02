@@ -119,7 +119,11 @@ const RelocationNames kReloc386 = {
     {22, "8"}, {23, "PC8"}, {35, "TLS_DTPMOD32"}, {36, "TLS_DTPOFF32"}, {37, "TLS_TPOFF32"}, {38, "SIZE32"},
     {39, "TLS_GOTDESC"}, {40, "TLS_DESC_CALL"}, {41, "TLS_DESC"}, {42, "IRELATIVE"}, {43, "GOT32X"}};
 const RelocationNames kRelocAArch64 = {
-    {0, "NONE"}, {257, "ABS64"}, {1024, "COPY"}, {1025, "GLOB_DAT"}, {1026, "JUMP_SLOT"}, {1027, "RELATIVE"},
+    {0, "NONE"}, {257, "ABS64"}, {258, "ABS32"}, {259, "ABS16"}, {260, "PREL64"}, {261, "PREL32"}, {262, "PREL16"},
+    {274, "ADR_PREL_LO21"}, {275, "ADR_PREL_PG_HI21"}, {276, "ADR_PREL_PG_HI21_NC"}, {277, "ADD_ABS_LO12_NC"},
+    {278, "LDST8_ABS_LO12_NC"}, {279, "TSTBR14"}, {280, "CONDBR19"}, {282, "JUMP26"}, {283, "CALL26"},
+    {284, "LDST16_ABS_LO12_NC"}, {285, "LDST32_ABS_LO12_NC"}, {286, "LDST64_ABS_LO12_NC"},
+    {299, "LDST128_ABS_LO12_NC"}, {311, "ADR_GOT_PAGE"}, {312, "LD64_GOT_LO12_NC"}, {1024, "COPY"}, {1025, "GLOB_DAT"}, {1026, "JUMP_SLOT"}, {1027, "RELATIVE"},
     {1028, "TLS_DTPMOD"}, {1029, "TLS_DTPREL"}, {1030, "TLS_TPREL"}, {1031, "TLSDESC"}, {1032, "IRELATIVE"}};
 const RelocationNames kRelocARM = {
     {0, "NONE"}, {2, "ABS32"}, {3, "REL32"}, {13, "TLS_DESC"}, {17, "TLS_DTPMOD32"}, {18, "TLS_DTPOFF32"},

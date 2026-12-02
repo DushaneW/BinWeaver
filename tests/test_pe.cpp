@@ -561,6 +561,17 @@ end
 rule property_equals
   property $v = Version: CompanyName equals "binweaver tests"
 end
+rule has_rdata
+  section $s = .rdata
+  section $missing = .nope
+  condition 1
+end
+rule has_no_bogus_section
+  section $missing = .nope
+end
+rule clean_has_no_heuristics
+  diagnostic $h = heur.*
+end
 rule property_equals_partial
   property $v = Version: CompanyName equals binweaver
 end
@@ -595,6 +606,20 @@ end
     CHECK(find("property_atom") != nullptr);
     CHECK(find("property_equals") != nullptr);
     CHECK(find("property_equals_partial") == nullptr);
+    REQUIRE(find("has_rdata") != nullptr);
+    CHECK(find("has_rdata")->matched[0].offset.has_value());
+    CHECK(find("has_no_bogus_section") == nullptr);
+    CHECK(find("clean_has_no_heuristics") == nullptr);
+
+    auto wx = b;
+    put32(wx, pe::section_table(true) + 80 + 36, 0xe0000040);  // .data: R W X
+    const auto fw = FileImage::from_bytes(wx);
+    const auto wx_rules = parse_rules("rule wx\n  diagnostic $d = heur.section.writable_executable\nend\n"
+                                      "rule any_heur\n  diagnostic $d = heur.*\nend\n"
+                                      "rule wrong_prefix\n  diagnostic $d = heur.sect\nend\n",
+                                      errors);
+    const auto wx_hits = match_rules(wx_rules, analyze(fw), fw);
+    CHECK_EQ(wx_hits.size(), 2u);
 
     const auto* two = find("two_of_three");
     REQUIRE(two != nullptr);

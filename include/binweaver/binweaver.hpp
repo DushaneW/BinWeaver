@@ -476,7 +476,7 @@ std::optional<std::vector<std::uint8_t>> extract_icon(const Analysis&, const Fil
 
 struct RuleAtom {
     std::string id;    // "$name"
-    std::string kind;  // hex, text, wide, import, property
+    std::string kind;  // hex, text, wide, import, property, section, diagnostic
     BytePattern pattern;
     std::string library, key, value;
     std::string op;    // property: "contains" or "equals"

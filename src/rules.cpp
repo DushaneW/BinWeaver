@@ -9,6 +9,8 @@
 //     wide     $id = "literal"        (UTF-16LE of an ASCII literal)
 //     import   $id = kernel32.dll!VirtualAlloc   (case-insensitive; "*" as function = any)
 //     property $id = <key> contains|equals <text>
+//     section  $id = <name>                       (a section with this exact name exists)
+//     diagnostic $id = <code> | <prefix>.*      (the analysis reported this code)
 
 //     condition any | all | <N>       (N = at least N atoms match)
 //   end
@@ -154,7 +156,8 @@ std::vector<Rule> parse_rules(std::string_view text, std::vector<std::string>& e
                 cur->min_matches = static_cast<std::size_t>(std::stoul(c));
             else err("condition must be any, all or a number");
             cur->all = c == "all";
-        } else if (keyword == "hex" || keyword == "text" || keyword == "wide" || keyword == "import" || keyword == "property") {
+        } else if (keyword == "hex" || keyword == "text" || keyword == "wide" || keyword == "import" ||
+                   keyword == "property" || keyword == "section" || keyword == "diagnostic") {
             const auto eq = line.find('=');
             const std::string id = trim(std::string_view(line).substr(keyword.size(), eq == std::string::npos ? std::string::npos : eq - keyword.size()));
             if (eq == std::string::npos || id.size() < 2 || id[0] != '$') {
@@ -182,6 +185,12 @@ std::vector<Rule> parse_rules(std::string_view text, std::vector<std::string>& e
                     }
                 }
                 atom.pattern = *parse_pattern(bytes, true, e);
+            } else if (keyword == "section" || keyword == "diagnostic") {
+                if (value.empty() || value.find_first_of(" \t") != std::string::npos) {
+                    err(id + ": expected a single " + keyword + " name");
+                    continue;
+                }
+                atom.value = value;
             } else if (keyword == "import") {
                 const auto bang = value.find('!');
                 if (bang == std::string::npos || bang == 0 || bang + 1 == value.size()) {
@@ -262,6 +271,20 @@ std::vector<RuleMatch> match_rules(const std::vector<Rule>& rules, const Analysi
                         break;
                     }
                 }
+            } else if (atom.kind == "section") {
+                for (const auto& s : a.sections)
+                    if (s.name == atom.value) {
+                        hit = true;
+                        if (s.file_range_valid && s.size) where = s.offset;
+                        break;
+                    }
+            } else if (atom.kind == "diagnostic") {
+                const bool prefix = atom.value.size() > 2 && atom.value.ends_with(".*");
+                const std::string_view want = prefix ? std::string_view(atom.value).substr(0, atom.value.size() - 1)
+                                                     : std::string_view(atom.value);
+                hit = std::any_of(a.diagnostics.begin(), a.diagnostics.end(), [&](const Diagnostic& d) {
+                    return prefix ? d.code.starts_with(want) : d.code == want;
+                });
             } else if (atom.kind == "property") {
                 const auto* v = a.property(atom.key);
                 hit = v && (atom.op == "equals" ? lower(*v) == lower(atom.value)

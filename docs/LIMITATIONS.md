@@ -33,8 +33,10 @@ Not decoded:
 
 - DWARF debugging information
 - dynamic symbols in files without section headers
-- relocation type names for architectures not listed in
-  `relocation_type_name()` in `src/elf.cpp`; others are shown as `type N`
+- relocation type names outside x86, x86-64, AArch64, ARM, RISC-V, PowerPC,
+  PowerPC64, s390 and LoongArch (`kRelocationTables` in `src/elf.cpp`); those
+  are shown as `type N`. For the listed ones, rare static relocations may
+  also show as `type N`.
 
 ## Other formats
 

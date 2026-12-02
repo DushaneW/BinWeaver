@@ -615,6 +615,35 @@ int run_find(const bw::FileImage& file, int argc, char** argv) {
     return found ? 0 : 1;
 }
 
+// Rebuilds an .ico file from a PE icon group.
+int run_icon(const bw::FileImage& file, int argc, char** argv) {
+    using namespace bw;
+    if (argc < 4) return usage();
+    std::uint64_t index = 0;
+    if (auto m = flag_value(argc, argv, 4, "--index")) {
+        auto v = parse_number(*m);
+        if (!v) return usage();
+        index = *v;
+    }
+    const auto an = analyze(file);
+    std::string why;
+    if (same_file(argv[2], argv[3])) return refuse_overwrite(argv[3]);
+    auto ico = extract_icon(an, file, static_cast<std::size_t>(index), &why);
+    if (!ico) {
+        std::cerr << "no icon: " << why << " (" << icon_group_count(an) << " icon group(s))\n";
+        return 1;
+    }
+    std::ofstream out(argv[3], std::ios::binary);
+    out.write(reinterpret_cast<const char*>(ico->data()), static_cast<std::streamsize>(ico->size()));
+    if (!out) {
+        std::cerr << "cannot write " << argv[3] << '\n';
+        return 1;
+    }
+    std::cout << "wrote " << ico->size() << " bytes, " << ((*ico)[4] | ((*ico)[5] << 8)) << " image(s), group " << index
+              << " of " << icon_group_count(an) << '\n';
+    return 0;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -723,32 +752,7 @@ int main(int argc, char** argv) {
         for (auto addr : offset_to_addresses(an, *n)) std::cout << "mapped at   " << hex(addr) << '\n';
         return 0;
     }
-    if (c == "icon") {
-        if (argc < 4) return usage();
-        std::uint64_t index = 0;
-        if (auto m = flag_value(argc, argv, 4, "--index")) {
-            auto v = parse_number(*m);
-            if (!v) return usage();
-            index = *v;
-        }
-        const auto an = analyze(*a);
-        std::string why;
-        if (same_file(argv[2], argv[3])) return refuse_overwrite(argv[3]);
-        auto ico = extract_icon(an, *a, static_cast<std::size_t>(index), &why);
-        if (!ico) {
-            std::cerr << "no icon: " << why << " (" << icon_group_count(an) << " icon group(s))\n";
-            return 1;
-        }
-        std::ofstream out(argv[3], std::ios::binary);
-        out.write(reinterpret_cast<const char*>(ico->data()), static_cast<std::streamsize>(ico->size()));
-        if (!out) {
-            std::cerr << "cannot write " << argv[3] << '\n';
-            return 1;
-        }
-        std::cout << "wrote " << ico->size() << " bytes, " << ((*ico)[4] | ((*ico)[5] << 8)) << " image(s), group " << index
-                  << " of " << icon_group_count(an) << '\n';
-        return 0;
-    }
+    if (c == "icon") return run_icon(*a, argc, argv);
     if (c == "list") {
         if (argc < 4) return usage();
         const auto table = make_table(analyze(*a), argv[3]);

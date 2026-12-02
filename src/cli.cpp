@@ -15,29 +15,39 @@
 namespace {
 
 constexpr const char* kUsage =
-    "Usage:\n"
-    "  binweaver-cli inspect <file> [--json | --html | --sarif | --markdown] [--no-mmap]\n"
-
-    "  binweaver-cli fields <file>                    header field map (PE/ELF headers and tables)\n"
-    "  binweaver-cli list <file> <table> [--csv]      table: sections segments imports exports\n"
-    "                                                 symbols relocations resources dynamic notes\n"
-    "  binweaver-cli extract <file> <what> <out>      what: section:<name> segment:<n> resource:<n> overlay range:<off>:<size>\n"
-    "  binweaver-cli compare <a> <b> [--json] [--all] [--exit-code]   --exit-code: status 1 when they differ\n"
-    "  binweaver-cli hash <file> [--all]             SHA-256; --all adds MD5, SHA-1 and the PE imphash\n"
-
-    "  binweaver-cli entropy <file> [--window <bytes>]\n"
-    "  binweaver-cli locate <file> <offset>        regions containing a file offset\n"
-    "  binweaver-cli map <file> <address>          PE RVA / ELF virtual address -> file offset\n"
-    "  binweaver-cli find <file> <pattern> [--text] [--max <n>]\n"
-    "  binweaver-cli strings <file> [--min <n>] [--ascii | --utf16] [--max <n>] [--section <name>]\n"
-    "  binweaver-cli icon <file> <out.ico> [--index <n>]   extract a PE icon group\n"
-    "  binweaver-cli match <rules> <file-or-dir>... [--recursive]  run a rule file (docs/RULES.md)\n"
-    "  binweaver-cli scan <dir-or-file>... [--recursive] [--csv <out.csv>] [--jsonl <out.jsonl>] [--jobs <n>]\n"
-    "  binweaver-cli diagnostics                   list stable diagnostic codes\n"
-    "  binweaver-cli --version\n"
-
-    "Numbers accept decimal or 0x-prefixed hex. Patterns are hex bytes with ?? wildcards.\n"
-    "Exit status: 0 success, 1 failure or structural errors (inspect), 2 usage error.\n";
+    "Usage: binweaver-cli <command> [arguments]\n"
+    "\n"
+    "Reports\n"
+    "  inspect <file> [--json | --html | --sarif | --markdown] [--no-mmap]\n"
+    "  compare <a> <b> [--json] [--all] [--exit-code]\n"
+    "  scan <path>... [--recursive] [--csv <out>] [--jsonl <out>] [--jobs <n>]\n"
+    "  match <rules> <path>... [--recursive]\n"
+    "\n"
+    "Tables and fields\n"
+    "  list <file> <table> [--csv]    sections segments imports exports symbols\n"
+    "                                 relocations resources dynamic notes\n"
+    "  fields <file>                  every header field with its offset\n"
+    "  diagnostics                    the diagnostic code catalog\n"
+    "\n"
+    "Bytes\n"
+    "  hash <file> [--all]            SHA-256; --all adds MD5, SHA-1, imphash\n"
+    "  entropy <file> [--window <n>]\n"
+    "  strings <file> [--min <n>] [--max <n>] [--ascii | --utf16] [--section <name>]\n"
+    "  find <file> <pattern> [--text] [--max <n>]\n"
+    "  extract <file> <what> <out>    section:<name> segment:<n> resource:<n>\n"
+    "                                 overlay range:<offset>:<size>\n"
+    "  icon <file> <out.ico> [--index <n>]\n"
+    "\n"
+    "Addresses\n"
+    "  map <file> <address>           PE RVA or ELF virtual address to file offset\n"
+    "  locate <file> <offset>         structures that contain a file offset\n"
+    "\n"
+    "  --help, --version\n"
+    "\n"
+    "Numbers are decimal or 0x-prefixed hex. Patterns are hex bytes with ??\n"
+    "wildcards. Rules: docs/RULES.md. Exit status: 0 success, 1 failure or\n"
+    "structural errors (inspect) or differences (compare --exit-code),\n"
+    "2 usage error.\n";
 
 std::optional<std::uint64_t> parse_number(std::string_view s) {
     int base = 10;

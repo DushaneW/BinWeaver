@@ -86,7 +86,7 @@ binweaver-cli list <file> <table> [--csv]
 
 Prints one table with aligned columns, or CSV with `--csv`. Tables:
 `sections`, `segments`, `imports`, `exports`, `symbols`, `relocations`,
-`resources`, `dynamic`, `notes`.
+`resources`, `dynamic`, `notes`, `directories`, `debug`, `diagnostics`.
 
 ### fields
 

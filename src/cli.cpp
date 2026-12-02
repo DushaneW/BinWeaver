@@ -27,6 +27,7 @@ constexpr const char* kUsage =
     "Tables and fields\n"
     "  list <file> <table> [--csv]    sections segments imports exports symbols\n"
     "                                 relocations resources dynamic notes\n"
+    "                                 directories debug diagnostics\n"
     "  fields <file>                  every header field with its offset\n"
     "  diagnostics [--json]           the diagnostic code catalog\n"
     "\n"
@@ -208,6 +209,25 @@ std::optional<Table> make_table(const bw::Analysis& a, std::string_view what) {
         for (const auto& n : a.notes)
             t.rows.push_back({n.source, bw::printable(n.owner), n.type_name.empty() ? hex(n.type) : n.type_name,
                               hex(n.offset), bw::printable(n.description)});
+        return t;
+    }
+    if (what == "directories") {
+        t.header = {"index", "name", "address", "size", "file_offset", "status"};
+        for (const auto& d : a.directories)
+            t.rows.push_back({std::to_string(d.index), d.name, hex(d.address), hex(d.size),
+                              d.file_offset ? hex(*d.file_offset) : "", d.status});
+        return t;
+    }
+    if (what == "diagnostics") {
+        t.header = {"severity", "code", "offset", "message"};
+        for (const auto& d : a.diagnostics)
+            t.rows.push_back({bw::severity_name(d.severity), d.code, hex(d.offset), bw::printable(d.message)});
+        return t;
+    }
+    if (what == "debug") {
+        t.header = {"type", "size", "rva", "pointer", "detail"};
+        for (const auto& d : a.debug_entries)
+            t.rows.push_back({d.type_name, hex(d.size), hex(d.rva), hex(d.pointer), bw::printable(d.detail)});
         return t;
     }
     if (what == "exports") {

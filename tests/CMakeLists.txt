@@ -76,6 +76,10 @@ add_test(NAME example-hardening-pe COMMAND binweaver-hardening-check ${CMAKE_CUR
 # The ELF fixture has no PT_GNU_RELRO: the gate must report it and fail.
 add_test(NAME example-hardening-elf COMMAND binweaver-hardening-check ${CMAKE_CURRENT_SOURCE_DIR}/corpus/elf/clean-elf64le.so)
 set_tests_properties(example-hardening-elf PROPERTIES WILL_FAIL TRUE)
+add_test(NAME example-hardening-elf-report COMMAND binweaver-hardening-check ${CMAKE_CURRENT_SOURCE_DIR}/corpus/elf/clean-elf64le.so)
+set_tests_properties(example-hardening-elf-report PROPERTIES
+                     PASS_REGULAR_EXPRESSION "Stack protector +MISS.*FORTIFY_SOURCE +MISS")
+
 add_test(NAME example-deps COMMAND binweaver-deps ${CMAKE_CURRENT_SOURCE_DIR}/corpus/pe/clean-pe32plus.dll)
 set_tests_properties(example-deps PROPERTIES PASS_REGULAR_EXPRESSION "KERNEL32.dll +2 import")
 

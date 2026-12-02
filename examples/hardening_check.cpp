@@ -12,6 +12,12 @@ bool report(const char* name, bool ok, const char* detail) {
     std::printf("  %-28s %-4s %s\n", name, ok ? "ok" : "MISS", detail);
     return ok;
 }
+bool imports_symbol(const bw::Analysis& a, bool (*match)(std::string_view)) {
+    for (const auto& s : a.symbols)
+        if (s.section_index == 0 && match(s.name)) return true;  // undefined: resolved from a library
+    return false;
+}
+
 bool property_is(const bw::Analysis& a, const char* key, std::string_view prefix) {
     const auto* v = a.property(key);
     return v && v->compare(0, prefix.size(), prefix) == 0;
@@ -45,6 +51,14 @@ int main(int argc, char** argv) {
             ok &= report("Non-executable stack", property_is(a, "Stack", "non-executable"), "(PT_GNU_STACK)");
             ok &= report("RELRO", a.property("RELRO") != nullptr, "(PT_GNU_RELRO)");
             report("BIND_NOW (full RELRO)", a.property("BIND_NOW") != nullptr, "(informational)");
+            report("Stack protector", imports_symbol(a, [](std::string_view n) { return n == "__stack_chk_fail"; }),
+                   "(informational, __stack_chk_fail)");
+            report("FORTIFY_SOURCE", imports_symbol(a, [](std::string_view n) {
+                       return n.size() > 6 && n.substr(0, 2) == "__" && n.substr(n.size() - 4) == "_chk";
+
+                   }),
+                   "(informational, __*_chk calls)");
+
         } else {
             std::printf("  not a PE or ELF file\n");
             ok = false;

@@ -366,3 +366,23 @@ TEST_CASE("elf.header_fields") {
             CHECK(sh->structure.find(".text") != std::string::npos);
         }
 }
+
+namespace {
+// Name of the first .rela.dyn entry after patching e_machine and its type.
+std::string relocation_name(std::uint16_t machine, std::uint32_t type) {
+    elf::Layout L;
+    auto b = elf::build({}, &L);
+    put(b, 18, machine, 2);
+    put(b, L.rela + 8, type, 4);  // low half of r_info; the symbol index stays
+    const auto a = run(b);
+    return a.relocations.empty() ? std::string() : a.relocations[0].type_name;
+}
+} // namespace
+
+TEST_CASE("elf.relocation_names") {
+    CHECK_EQ(relocation_name(62, 7), std::string("R_X86_64_JUMP_SLOT"));
+    CHECK_EQ(relocation_name(3, 7), std::string("R_386_JMP_SLOT"));
+    CHECK_EQ(relocation_name(183, 1026), std::string("R_AARCH64_JUMP_SLOT"));
+    CHECK_EQ(relocation_name(62, 9999), std::string("type 9999"));
+    CHECK_EQ(relocation_name(0x1234, 7), std::string("type 7"));
+}

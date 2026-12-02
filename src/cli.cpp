@@ -483,6 +483,28 @@ int run_diagnostics(int argc, char** argv) {
     return 0;
 }
 
+// Parses scan's options and runs scan().
+int run_scan(int argc, char** argv) {
+    using namespace bw;
+    std::vector<std::filesystem::path> inputs;
+    std::string csv_path, jsonl_path;
+    bool recursive = false;
+    unsigned jobs = std::max(1u, std::thread::hardware_concurrency());
+    for (int i = 2; i < argc; ++i) {
+        const std::string_view arg = argv[i];
+        if (arg == "--recursive") recursive = true;
+        else if (arg == "--csv" && i + 1 < argc) csv_path = argv[++i];
+        else if (arg == "--jsonl" && i + 1 < argc) jsonl_path = argv[++i];
+        else if (arg == "--jobs" && i + 1 < argc) {
+            auto v = parse_number(argv[++i]);
+            if (!v || *v == 0 || *v > 256) return usage();
+            jobs = static_cast<unsigned>(*v);
+        } else if (arg.rfind("--", 0) == 0) return bad_option(arg);
+        else inputs.emplace_back(argv[i]);
+    }
+    return inputs.empty() ? usage() : scan(inputs, recursive, csv_path, jsonl_path, jobs);
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -505,25 +527,7 @@ int main(int argc, char** argv) {
     if (argc < 3) return usage();
 
     if (c == "match") return run_match(argc, argv);
-    if (c == "scan") {
-        std::vector<std::filesystem::path> inputs;
-        std::string csv_path, jsonl_path;
-        bool recursive = false;
-        unsigned jobs = std::max(1u, std::thread::hardware_concurrency());
-        for (int i = 2; i < argc; ++i) {
-            const std::string_view arg = argv[i];
-            if (arg == "--recursive") recursive = true;
-            else if (arg == "--csv" && i + 1 < argc) csv_path = argv[++i];
-            else if (arg == "--jsonl" && i + 1 < argc) jsonl_path = argv[++i];
-            else if (arg == "--jobs" && i + 1 < argc) {
-                auto v = parse_number(argv[++i]);
-                if (!v || *v == 0 || *v > 256) return usage();
-                jobs = static_cast<unsigned>(*v);
-            } else if (arg.rfind("--", 0) == 0) return bad_option(arg);
-            else inputs.emplace_back(argv[i]);
-        }
-        return inputs.empty() ? usage() : scan(inputs, recursive, csv_path, jsonl_path, jobs);
-    }
+    if (c == "scan") return run_scan(argc, argv);
 
     if (c == "info") return run_info(argc, argv);
     if (c == "inspect") return run_inspect(argc, argv);

@@ -142,16 +142,33 @@ Launch `binweaver [file] [other-file]` to inspect a single binary or open a side
 
 ---
 
-## Validation & Correctness
+## Cross-checking
 
-BinWeaver's parsers are continuously verified against industry-standard libraries across large real-world corpora:
+The scripts in `tools/` run `binweaver-cli inspect --json` over a directory
+and compare the result with an independent Python parser. Each one exits
+with status 1 on any mismatch.
 
-* **PE (`tools/crosscheck_pefile.py`):** Compared against `pefile` across **4,000 PE files** in `C:\Windows\System32` and `SysWOW64`. Reports **0 differences** across sections, imports, exports, `imphash`, Rich entries, resources, `RT_STRING` tables, `.pdata` exception tables, `UNWIND_INFO`, debug directories, version info, and Load Config. Authenticode signer metadata matches `Get-AuthenticodeSignature`, and image digests match across all 987 embedded signatures in `System32`. All 369 icon groups extracted from `imageres.dll.mun` decode cleanly via Pillow.
-* **.NET (`tools/crosscheck_dnfile.py`):** Compared against `dnfile` across **1,369 .NET Framework and GAC assemblies** with **0 differences**.
-* **ELF (`tools/crosscheck_pyelftools.py`):** Compared against `pyelftools` across **113 Linux shared objects** (x86-64 and AArch64 `manylinux` wheels). Reports **0 differences** across 287,854 symbols (including GNU versions), 198,639 relocations, 3,193 sections, and 1,019 segments.
+```bash
+pip install pefile dnfile pyelftools
+python tools/crosscheck_pefile.py build/binweaver-cli C:\Windows\System32
+python tools/crosscheck_dnfile.py build/binweaver-cli C:\Windows\Microsoft.NETssembly
+python tools/crosscheck_pyelftools.py build/binweaver-cli /usr/lib/x86_64-linux-gnu
+```
 
----
+Results from the last full runs:
 
-## Security Notice
+* `pefile`: 4,000 PE files from `System32` and `SysWOW64`, no differences in
+  sections, imports, exports, imphash, Rich entries, resources, `RT_STRING`
+  tables, `.pdata`, `UNWIND_INFO`, debug directories, version info and load
+  config. Authenticode signer fields matched `Get-AuthenticodeSignature`, and
+  the image digest matched for all 987 embedded signatures in `System32`.
+* `dnfile`: 1,369 .NET Framework and GAC assemblies, no differences.
+* `pyelftools`: 113 shared objects from x86-64 and AArch64 `manylinux`
+  wheels, no differences in symbols (with GNU versions), relocations,
+  sections and segments.
 
-Always treat inspected binaries as hostile. While BinWeaver never executes code, uses strict bounds-checked arithmetic, and undergoes continuous fuzzing with ASan/UBSan, parsing untrusted or potentially malicious samples should always be performed inside an isolated virtual machine.
+## Security
+
+Treat every inspected file as hostile. BinWeaver never runs the code it
+reads, but a parser bug is still a bug: open untrusted samples in a virtual
+machine.

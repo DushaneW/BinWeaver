@@ -30,6 +30,28 @@ constexpr std::array<std::uint32_t, 64> K = {
 
 constexpr std::uint32_t rotr(std::uint32_t x, int n) { return (x >> n) | (x << (32 - n)); }
 
+constexpr char kDigits[] = "0123456789abcdef";
+
+// SHA-1 and SHA-256 print their state as big-endian 32-bit words.
+template <std::size_t N>
+std::string hex_words(const std::uint32_t (&words)[N]) {
+    std::string out;
+    out.reserve(N * 8);
+    for (auto v : words)
+        for (int s = 28; s >= 0; s -= 4) out += kDigits[(v >> s) & 0xf];
+    return out;
+}
+
+// SHA-1/SHA-256 padding: 0x80, zeros up to 56 mod 64, then the bit length
+// as a big-endian 64-bit value. Returns the number of bytes to feed.
+std::size_t final_padding(std::uint8_t (&pad)[72], std::size_t buffered, std::uint64_t length) {
+    const std::uint64_t bits = length * 8;
+    pad[0] = 0x80;
+    const std::size_t pad_len = buffered < 56 ? 56 - buffered : 120 - buffered;
+    for (std::size_t i = 0; i < 8; ++i) pad[pad_len + i] = static_cast<std::uint8_t>(bits >> (56 - 8 * i));
+    return pad_len + 8;
+}
+
 #ifdef BW_SHA_X86
 #if defined(__GNUC__) || defined(__clang__)
 #define BW_SHA_TARGET __attribute__((target("sha,sse4.1,ssse3")))
@@ -164,18 +186,9 @@ void Sha256::update(std::span<const std::uint8_t> in) {
 }
 
 std::string Sha256::hex_digest() {
-    const std::uint64_t bits = length_ * 8;
     std::uint8_t pad[72]{};
-    pad[0] = 0x80;
-    const std::size_t pad_len = (buffered_ < 56 ? 56 - buffered_ : 120 - buffered_);
-    for (int i = 0; i < 8; ++i) pad[pad_len + static_cast<std::size_t>(i)] = static_cast<std::uint8_t>(bits >> (56 - 8 * i));
-    update({pad, pad_len + 8});
-    static constexpr char digits[] = "0123456789abcdef";
-    std::string out;
-    out.reserve(64);
-    for (auto v : h_)
-        for (int s = 28; s >= 0; s -= 4) out += digits[(v >> s) & 0xf];
-    return out;
+    update({pad, final_padding(pad, buffered_, length_)});
+    return hex_words(h_);
 }
 
 std::string sha256(std::span<const std::uint8_t> in) {
@@ -231,13 +244,12 @@ std::string md5(std::span<const std::uint8_t> in) {
     const std::uint64_t bits = static_cast<std::uint64_t>(in.size()) * 8;
     for (std::size_t k = 0; k < 8; ++k) tail[tail_len - 8 + k] = static_cast<std::uint8_t>(bits >> (8 * k));
     for (std::size_t k = 0; k < tail_len; k += 64) process(tail + k);
-    static constexpr char digits[] = "0123456789abcdef";
     std::string out;
     for (auto v : h)
-        for (int byte = 0; byte < 4; ++byte) {
+        for (int byte = 0; byte < 4; ++byte) {  // MD5 is little-endian
             const auto x = (v >> (8 * byte)) & 0xff;
-            out += digits[x >> 4];
-            out += digits[x & 15];
+            out += kDigits[x >> 4];
+            out += kDigits[x & 15];
         }
     return out;
 }
@@ -287,17 +299,9 @@ void Sha1::update(std::span<const std::uint8_t> in) {
 }
 
 std::string Sha1::hex_digest() {
-    const std::uint64_t bits = length_ * 8;
     std::uint8_t pad[72]{};
-    pad[0] = 0x80;
-    const std::size_t pad_len = buffered_ < 56 ? 56 - buffered_ : 120 - buffered_;
-    for (int i = 0; i < 8; ++i) pad[pad_len + static_cast<std::size_t>(i)] = static_cast<std::uint8_t>(bits >> (56 - 8 * i));
-    update({pad, pad_len + 8});
-    static constexpr char digits[] = "0123456789abcdef";
-    std::string out;
-    for (auto v : h_)
-        for (int sh = 28; sh >= 0; sh -= 4) out += digits[(v >> sh) & 0xf];
-    return out;
+    update({pad, final_padding(pad, buffered_, length_)});
+    return hex_words(h_);
 }
 
 std::string sha1(std::span<const std::uint8_t> in) {

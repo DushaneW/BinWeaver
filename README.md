@@ -111,8 +111,8 @@ end
 ```
 
 ### Standalone Library Examples (`examples/`)
-* `binweaver-hardening-check` — Verifies binary mitigations (ASLR, DEP, CFG for PE; PIE, NX stack, RELRO for ELF). Designed as a drop-in CI/CD security gate.
-* `binweaver-deps` — Fast recursive dependency tree lister.
+* `binweaver-hardening-check`: checks header-level mitigation flags (ASLR, DEP, high-entropy ASLR for PE; PIE, non-executable stack, RELRO for ELF) and exits non-zero when one is missing, so it can gate a CI job.
+* `binweaver-deps`: lists the libraries a file imports from (PE, with import counts and delay-load marks) or its `DT_NEEDED` entries (ELF). It does not resolve them recursively.
 
 ---
 

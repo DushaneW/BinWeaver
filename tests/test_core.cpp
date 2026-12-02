@@ -500,3 +500,10 @@ TEST_CASE("core.other_formats") {
     CHECK_EQ(detected({'h', 'e', 'l', 'l', 'o'}), std::string());
     CHECK_EQ(detected({}), std::string());
 }
+
+TEST_CASE("core.hex") {
+    CHECK_EQ(hex(0), std::string("0x0"));
+    CHECK_EQ(hex(0xab), std::string("0xab"));
+    CHECK_EQ(hex(0x1000), std::string("0x1000"));
+    CHECK_EQ(hex(~std::uint64_t{0}), std::string("0xffffffffffffffff"));
+}

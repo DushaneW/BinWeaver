@@ -24,12 +24,15 @@ std::string printable(std::string_view raw) {
 }
 
 std::string hex(std::uint64_t value) {
-    std::string out;
+    char buf[18];
+    char* p = buf + sizeof buf;
     do {
-        out.insert(out.begin(), detail::kHexDigits[value & 15]);
+        *--p = detail::kHexDigits[value & 15];
         value >>= 4;
     } while (value);
-    return "0x" + out;
+    *--p = 'x';
+    *--p = '0';
+    return std::string(p, buf + sizeof buf);
 }
 
 const char* format_name(Format f) { return f == Format::PE ? "PE" : f == Format::ELF ? "ELF" : "Unknown"; }

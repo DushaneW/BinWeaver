@@ -172,7 +172,7 @@ with status 1 on any mismatch.
 ```bash
 pip install pefile dnfile pyelftools
 python tools/crosscheck_pefile.py build/binweaver-cli C:\Windows\System32
-python tools/crosscheck_dnfile.py build/binweaver-cli C:\Windows\Microsoft.NETssembly
+python tools/crosscheck_dnfile.py build/binweaver-cli C:\Windows\Microsoft.NET\assembly
 python tools/crosscheck_pyelftools.py build/binweaver-cli /usr/lib/x86_64-linux-gnu
 ```
 

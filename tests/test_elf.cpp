@@ -461,3 +461,14 @@ TEST_CASE("elf.type_names") {
     CHECK_EQ(a.sections[L.index_note].kind, std::string("SHT_LLVM_ADDRSIG"));
     CHECK_EQ(a.segments.back().kind, std::string("PT_GNU_SFRAME"));
 }
+
+TEST_CASE("elf.processor_type_names") {
+    elf::Layout L;
+    auto b = elf::build({}, &L);
+    put(b, L.shoff + L.index_note * L.shentsize + 4, 0x70000001, 4);
+    CHECK_EQ(run(b).sections[L.index_note].kind, std::string("SHT_X86_64_UNWIND"));
+    put(b, 18, 40, 2);  // same value on ARM
+    CHECK_EQ(run(b).sections[L.index_note].kind, std::string("SHT_ARM_EXIDX"));
+    put(b, 18, 0x7777, 2);
+    CHECK_EQ(run(b).sections[L.index_note].kind, std::string("SHT_LOPROC+0x1"));
+}

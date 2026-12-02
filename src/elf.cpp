@@ -15,7 +15,32 @@ constexpr std::uint32_t PT_LOAD = 1, PT_DYNAMIC = 2, PT_INTERP = 3, PT_NOTE = 4,
                         PT_GNU_RELRO = 0x6474e552;
 constexpr std::uint16_t SHN_UNDEF = 0, SHN_LORESERVE = 0xff00, SHN_XINDEX = 0xffff, PN_XNUM = 0xffff;
 
-std::string section_type_name(std::uint32_t t) {
+// Processor-specific section types (SHT_LOPROC..SHT_HIPROC) depend on e_machine.
+const char* processor_section_type(std::uint16_t machine, std::uint32_t t) {
+    switch (machine) {
+    case 40:
+        return t == 0x70000001 ? "SHT_ARM_EXIDX" : t == 0x70000002 ? "SHT_ARM_PREEMPTMAP"
+             : t == 0x70000003 ? "SHT_ARM_ATTRIBUTES" : nullptr;
+    case 62: return t == 0x70000001 ? "SHT_X86_64_UNWIND" : nullptr;
+    case 183: return t == 0x70000003 ? "SHT_AARCH64_ATTRIBUTES" : nullptr;
+    case 243: return t == 0x70000003 ? "SHT_RISCV_ATTRIBUTES" : nullptr;
+    case 8: return t == 0x7000002a ? "SHT_MIPS_ABIFLAGS" : nullptr;
+    default: return nullptr;
+    }
+}
+
+const char* processor_segment_type(std::uint16_t machine, std::uint32_t t) {
+    switch (machine) {
+    case 40: return t == 0x70000001 ? "PT_ARM_EXIDX" : nullptr;
+    case 183: return t == 0x70000002 ? "PT_AARCH64_MEMTAG_MTE" : nullptr;
+    case 243: return t == 0x70000003 ? "PT_RISCV_ATTRIBUTES" : nullptr;
+    case 8: return t == 0x70000000 ? "PT_MIPS_REGINFO" : t == 0x70000003 ? "PT_MIPS_ABIFLAGS" : nullptr;
+    default: return nullptr;
+    }
+}
+
+std::string section_type_name(std::uint16_t machine, std::uint32_t t) {
+    if (const char* name = processor_section_type(machine, t)) return name;
     switch (t) {
     case 0: return "SHT_NULL";
     case 1: return "SHT_PROGBITS";
@@ -58,7 +83,8 @@ std::string section_type_name(std::uint32_t t) {
     }
 }
 
-std::string segment_type_name(std::uint32_t t) {
+std::string segment_type_name(std::uint16_t machine, std::uint32_t t) {
+    if (const char* name = processor_segment_type(machine, t)) return name;
     switch (t) {
     case 0: return "PT_NULL";
     case 1: return "PT_LOAD";
@@ -434,7 +460,7 @@ void ElfParser::name_sections() {
         Section out;
         out.index = static_cast<std::uint32_t>(i);
         out.name = s.name_text.empty() ? (i == 0 ? "<null>" : "<unnamed>") : s.name_text;
-        out.kind = section_type_name(s.type);
+        out.kind = section_type_name(machine_, s.type);
         out.type = s.type;
         out.offset = s.offset;
         out.size = s.type == SHT_NOBITS ? 0 : s.size;
@@ -511,7 +537,7 @@ void ElfParser::read_program_headers() {
 
         Section out;
         out.index = static_cast<std::uint32_t>(i);
-        out.kind = segment_type_name(p.type);
+        out.kind = segment_type_name(machine_, p.type);
         out.name = out.kind + "[" + std::to_string(i) + "]";
         out.id = "segment:" + out.kind + "#" + std::to_string(seen[p.type]++);
         out.type = p.type;

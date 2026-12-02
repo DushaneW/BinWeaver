@@ -1,24 +1,24 @@
 # BinWeaver
 
-![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg?style=flat-square&logo=c%2B%2B)
-![Qt 6](https://img.shields.io/badge/Qt-6.4%2B-41CD52.svg?style=flat-square&logo=qt)
-![CMake](https://img.shields.io/badge/CMake-3.20%2B-064F8C.svg?style=flat-square&logo=cmake)
-![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg?style=flat-square)
+Static structure inspector for PE and ELF binaries: a C++20 core library with
+no dependencies, a command-line tool, and a Qt 6 desktop workbench.
 
-Static structure inspector for PE and ELF binaries. Includes a zero-dependency C++20 core library, a fast CLI tool, and a Qt 6 desktop workbench.
+BinWeaver maps files read-only and never executes or loads them. It reports
+header and table contents with their file offsets, and flags structures that
+are malformed or unusual. It is meant for reverse engineering, malware triage
+and toolchain work where you want the raw structure rather than disassembly
+or a score.
 
-BinWeaver memory-maps files strictly read-only and never executes or loads them. It reports exact header and table contents, file offsets, and structural anomalies. It is built for reverse engineers, malware analysts, and low-level developers who need raw structural ground truth rather than disassembly or opaque heuristic scores.
-
----
-
-## Key Highlights
-
-- **Hostile-Input Safe:** Every parser read is bounds-checked with overflow-safe arithmetic. Continuously fuzzed with libFuzzer under ASan and UBSan.
-- **Instant Large-File Loading:** Zero-copy architecture renders hex views and parses structures directly from memory-mapped pages (loads and analyzes 256 MiB binaries in ~1.1s).
-- **Battle-Tested Accuracy:** Cross-checked with **0 differences** against `pefile`, `dnfile`, and `pyelftools` across 5,500+ real-world system binaries (`System32`, `SysWOW64`, GAC, and `manylinux` wheels).
-- **CI/CD Ready:** Structured JSON output (`schema_version 2`), deterministic exit codes, custom rule matching, and standalone HTML reports.
-
-----
+- Every read from the file is bounds-checked with overflow-safe arithmetic
+  (`include/binweaver/checked.hpp`). CI runs the test suite under ASan and
+  UBSan and a five-minute libFuzzer session on every push.
+- Files are memory-mapped, so the hex view and the parsers work on large
+  inputs without copying them. See [docs/BENCHMARKS.md](docs/BENCHMARKS.md)
+  for measured numbers.
+- The parsers can be cross-checked against `pefile`, `dnfile` and
+  `pyelftools` with the scripts in `tools/`.
+- JSON output with a versioned schema, stable diagnostic codes and fixed exit
+  codes make it usable in scripts and CI.
 
 ## Features
 

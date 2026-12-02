@@ -233,25 +233,6 @@ void print_table(const Table& t) {
     for (const auto& r : t.rows) line(r);
 }
 
-std::string json_string(std::string_view v) {
-    static constexpr char digits[] = "0123456789abcdef";
-    std::string out = "\"";
-    for (char ch : v) {
-        const auto c = static_cast<unsigned char>(ch);
-        if (c == '"' || c == '\\') {
-            out += '\\';
-            out += ch;
-        } else if (c < 0x20 || c == 0x7f) {
-            out += "\\u00";
-            out += digits[c >> 4];
-            out += digits[c & 15];
-        } else {
-            out += ch;
-        }
-    }
-    return out + '"';
-}
-
 struct ScanRow {
     std::string path, error;
     bw::Analysis a;
@@ -323,15 +304,15 @@ int scan(const std::vector<std::filesystem::path>& inputs, bool recursive, const
                 << errors << ',' << warnings << ',' << csv(heur) << ',' << csv(sig ? sig->signer_subject : "") << ','
                 << csv(sig ? sig->digest_status : "") << ',' << csv(r.error) << '\n';
         if (jsonl) {
-            jsonl << "{\"path\":" << json_string(r.path) << ",\"size\":" << r.a.file_size
-                  << ",\"format\":" << json_string(bw::format_name(r.a.format))
-                  << ",\"architecture\":" << json_string(r.a.architecture) << ",\"file_type\":" << json_string(r.a.file_type)
-                  << ",\"sha256\":" << json_string(r.a.sha256) << ",\"imphash\":" << json_string(r.a.imphash)
+            jsonl << "{\"path\":" << bw::json_quote(r.path) << ",\"size\":" << r.a.file_size
+                  << ",\"format\":" << bw::json_quote(bw::format_name(r.a.format))
+                  << ",\"architecture\":" << bw::json_quote(r.a.architecture) << ",\"file_type\":" << bw::json_quote(r.a.file_type)
+                  << ",\"sha256\":" << bw::json_quote(r.a.sha256) << ",\"imphash\":" << bw::json_quote(r.a.imphash)
                   << ",\"errors\":" << errors << ",\"warnings\":" << warnings << ",\"diagnostics\":[";
             for (std::size_t k = 0; k < r.a.diagnostics.size(); ++k)
-                jsonl << (k ? "," : "") << json_string(r.a.diagnostics[k].code);
-            jsonl << "],\"signer\":" << json_string(sig ? sig->signer_subject : "")
-                  << ",\"open_error\":" << json_string(r.error) << "}\n";
+                jsonl << (k ? "," : "") << bw::json_quote(r.a.diagnostics[k].code);
+            jsonl << "],\"signer\":" << bw::json_quote(sig ? sig->signer_subject : "")
+                  << ",\"open_error\":" << bw::json_quote(r.error) << "}\n";
         }
     }
     std::cout << "scanned " << rows.size() << " files (" << unreadable << " unreadable)\n";

@@ -149,6 +149,12 @@ std::string pad(std::string s, std::size_t w) {
 
 } // namespace
 
+std::string json_quote(std::string_view s) {
+    std::string out;
+    append_escaped(out, s);
+    return out;
+}
+
 std::string json_report(const Analysis& a) {
     Json j;
     j.begin_object();

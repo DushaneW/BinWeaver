@@ -565,6 +565,9 @@ std::string sarif_report(const Analysis&);
 // GitHub-flavoured Markdown summary; file-derived text is put in code spans.
 std::string markdown_report(const Analysis&);
 
+// `s` as a quoted JSON string, escaped as in the JSON reports (valid UTF-8).
+std::string json_quote(std::string_view s);
+
 const char* format_name(Format);
 const char* severity_name(Severity);
 const char* change_kind_name(ChangeKind);

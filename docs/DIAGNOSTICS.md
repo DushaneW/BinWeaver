@@ -186,7 +186,7 @@ times per code; the rest are counted in one `diag.suppressed` entry.
 | `elf.dynamic.unterminated` | warning | The dynamic array has no DT_NULL terminator. |
 | `elf.dynamic.strtab` | warning | DT_STRTAB/DT_STRSZ do not describe a file-backed range. |
 | `elf.dynamic.string` | warning | A dynamic string offset is invalid. |
-| `elf.dynamic.textrel` | warning | The image requires text relocations (DT_TEXTREL). |
+| `elf.dynamic.textrel` | warning | The image requires text relocations (DT_TEXTREL or DF_TEXTREL in DT_FLAGS). |
 | `elf.reloc.entsize` | error | A relocation section's sh_entsize is too small. |
 | `elf.reloc.symtab` | warning | A relocation section's sh_link is not a parsed symbol table. |
 | `elf.reloc.symbol_range` | warning | A relocation refers to a symbol beyond the symbol table. |

@@ -179,7 +179,7 @@ const std::vector<DiagnosticInfo>& diagnostic_catalog() {
         {"elf.dynamic.unterminated", W, "The dynamic array has no DT_NULL terminator."},
         {"elf.dynamic.strtab", W, "DT_STRTAB/DT_STRSZ do not describe a file-backed range."},
         {"elf.dynamic.string", W, "A dynamic string offset is invalid."},
-        {"elf.dynamic.textrel", W, "The image requires text relocations (DT_TEXTREL)."},
+        {"elf.dynamic.textrel", W, "The image requires text relocations (DT_TEXTREL or DF_TEXTREL in DT_FLAGS)."},
         {"elf.reloc.entsize", E, "A relocation section's sh_entsize is too small."},
         {"elf.reloc.symtab", W, "A relocation section's sh_link is not a parsed symbol table."},
         {"elf.reloc.symbol_range", W, "A relocation refers to a symbol beyond the symbol table."},

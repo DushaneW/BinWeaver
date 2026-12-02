@@ -810,6 +810,7 @@ void ElfParser::parse_dynamic() {
     if (!strtab && link && *link < sh_.size() && sh_[*link].in_file) strtab = {{sh_[*link].offset, sh_[*link].size}};
 
     std::string needed, flags_text;
+    std::optional<std::uint64_t> textrel_offset;
     for (const auto& [t, v] : raw) {
         DynamicEntry d;
         d.tag = t;
@@ -827,6 +828,7 @@ void ElfParser::parse_dynamic() {
         } else if (t == 30) {
             d.text = join_flags_text(v, {{1, "ORIGIN"}, {2, "SYMBOLIC"}, {4, "TEXTREL"}, {8, "BIND_NOW"}, {0x10, "STATIC_TLS"}});
             if (v & 8) add_property(a_, "BIND_NOW", "set (DT_FLAGS)");
+            if ((v & 4) && !textrel_offset) textrel_offset = offset;
         } else if (t == 0x6ffffffb) {
             d.text = join_flags_text(v, {{1, "NOW"}, {2, "GLOBAL"}, {4, "GROUP"}, {8, "NODELETE"}, {0x10, "LOADFLTR"},
                                          {0x20, "INITFIRST"}, {0x40, "NOOPEN"}, {0x80, "ORIGIN"}, {0x100, "DIRECT"},
@@ -837,10 +839,13 @@ void ElfParser::parse_dynamic() {
         } else if (t == 24) {
             add_property(a_, "BIND_NOW", "set (DT_BIND_NOW)");
         } else if (t == 22) {
-            diag(a_, "elf.dynamic.textrel", "DT_TEXTREL: the image needs writable text relocations.", offset);
+            if (!textrel_offset) textrel_offset = offset;
         }
         a_.dynamic.push_back(std::move(d));
     }
+    if (textrel_offset)
+        diag(a_, "elf.dynamic.textrel", "DT_TEXTREL or DF_TEXTREL: the image needs writable text relocations.",
+             *textrel_offset);
     if (!needed.empty()) add_property(a_, "Needed libraries", needed);
     if (type_ == 3 && a_.file_type == "Shared object" && a_.property("Interpreter"))
         a_.file_type = "PIE executable (inferred from PT_INTERP)";

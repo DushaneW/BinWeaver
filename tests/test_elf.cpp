@@ -409,3 +409,20 @@ TEST_CASE("elf.machine_names") {
     CHECK(!arch(224).second);
     CHECK(arch(0x7777).second);
 }
+
+TEST_CASE("elf.dynamic.textrel_flag") {
+    elf::Layout L;
+    auto b = elf::build({}, &L);
+    CHECK(!has_code(run(b), "elf.dynamic.textrel"));
+    put(b, L.dynamic + 9 * 16, 30, 8);  // DT_FLAGS_1 -> DT_FLAGS
+    put(b, L.dynamic + 9 * 16 + 8, 4, 8);  // DF_TEXTREL
+    auto a = run(b);
+    CHECK_EQ(std::count_if(a.diagnostics.begin(), a.diagnostics.end(),
+                           [](const Diagnostic& d) { return d.code == "elf.dynamic.textrel"; }),
+             1);
+    put(b, L.dynamic + 8 * 16, 22, 8);  // DT_RELAENT -> DT_TEXTREL as well: still one diagnostic
+    a = run(b);
+    CHECK_EQ(std::count_if(a.diagnostics.begin(), a.diagnostics.end(),
+                           [](const Diagnostic& d) { return d.code == "elf.dynamic.textrel"; }),
+             1);
+}

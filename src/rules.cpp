@@ -8,7 +8,8 @@
 //     text     $id = "literal"        (ASCII; \\ \" \n \t \xNN escapes)
 //     wide     $id = "literal"        (UTF-16LE of an ASCII literal)
 //     import   $id = kernel32.dll!VirtualAlloc   (case-insensitive; "*" as function = any)
-//     property $id = <key> contains <text>
+//     property $id = <key> contains|equals <text>
+
 //     condition any | all | <N>       (N = at least N atoms match)
 //   end
 #include "binweaver/binweaver.hpp"
@@ -190,13 +191,20 @@ std::vector<Rule> parse_rules(std::string_view text, std::vector<std::string>& e
                 atom.library = lower(value.substr(0, bang));
                 atom.value = value.substr(bang + 1);
             } else {
-                const auto at = value.find(" contains ");
+                std::size_t at = std::string::npos;
+                for (const char* op : {"contains", "equals"}) {
+                    at = value.find(std::string(" ") + op + " ");
+                    if (at != std::string::npos) {
+                        atom.op = op;
+                        break;
+                    }
+                }
                 if (at == std::string::npos) {
-                    err(id + ": expected <key> contains <text>");
+                    err(id + ": expected <key> contains|equals <text>");
                     continue;
                 }
                 atom.key = trim(std::string_view(value).substr(0, at));
-                auto q = value.substr(at + 10);
+                auto q = value.substr(at + atom.op.size() + 2);
                 atom.value = trim(q);
                 if (atom.value.size() >= 2 && atom.value.front() == '"') {
                     auto v = quoted(atom.value, e);
@@ -256,7 +264,8 @@ std::vector<RuleMatch> match_rules(const std::vector<Rule>& rules, const Analysi
                 }
             } else if (atom.kind == "property") {
                 const auto* v = a.property(atom.key);
-                hit = v && lower(*v).find(lower(atom.value)) != std::string::npos;
+                hit = v && (atom.op == "equals" ? lower(*v) == lower(atom.value)
+                                                : lower(*v).find(lower(atom.value)) != std::string::npos);
             } else if (scope && f.contains(scope->offset, scope->size)) {
                 const auto span = f.bytes().subspan(static_cast<std::size_t>(scope->offset), static_cast<std::size_t>(scope->size));
                 if (auto at = find_pattern(span, atom.pattern, 0)) {

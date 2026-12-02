@@ -18,7 +18,7 @@ rule NAME
   text     $id = "literal"
   wide     $id = "literal"
   import   $id = kernel32.dll!VirtualAlloc
-  property $id = <key> contains <text>
+  property $id = <key> contains|equals <text>
   condition any | all | <N>
 end
 ```
@@ -36,7 +36,7 @@ of a line or follows whitespace and is not inside a string, so
 | `text` | ASCII string. Escapes: `\\`, `\"`, `\n`, `\t`, `\xNN`. |
 | `wide` | The same literal encoded as UTF-16LE (each byte followed by `00`). |
 | `import` | PE import, `library!function`. The library compares case-insensitively with or without `.dll`; the function compares case-insensitively. `*` matches any function from the library, `#N` matches an import by ordinal. |
-| `property` | Case-insensitive substring test on one of the analysis properties printed by `inspect` (for example `Subsystem`, `PDB path`, `Interpreter`, `RUNPATH`). A quoted value may use the `text` escapes. |
+| `property` | Case-insensitive test on one of the analysis properties printed by `inspect` (for example `Subsystem`, `PDB path`, `Interpreter`, `RUNPATH`): `contains` matches a substring, `equals` the whole value. A quoted value may use the `text` escapes. |
 | `condition` | `any` (default) needs one atom, `all` needs every atom, `N` needs at least N. |
 
 Pattern ids start with `$` and must be unique inside a rule. A rule holds at

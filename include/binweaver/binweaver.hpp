@@ -479,6 +479,8 @@ struct RuleAtom {
     std::string kind;  // hex, text, wide, import, property
     BytePattern pattern;
     std::string library, key, value;
+    std::string op;    // property: "contains" or "equals"
+
 };
 struct Rule {
     std::string name;

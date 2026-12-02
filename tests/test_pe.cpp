@@ -558,6 +558,12 @@ end
 rule property_atom
   property $v = Version: CompanyName contains "binweaver"
 end
+rule property_equals
+  property $v = Version: CompanyName equals "binweaver tests"
+end
+rule property_equals_partial
+  property $v = Version: CompanyName equals binweaver
+end
 rule two_of_three
   hex $mz = 4D 5A
   text $missing = "definitely not in the file"
@@ -587,6 +593,9 @@ end
     CHECK(find("not_in_text") == nullptr);
     CHECK(find("wide_and_import") != nullptr);
     CHECK(find("property_atom") != nullptr);
+    CHECK(find("property_equals") != nullptr);
+    CHECK(find("property_equals_partial") == nullptr);
+
     const auto* two = find("two_of_three");
     REQUIRE(two != nullptr);
     CHECK_EQ(two->matched.size(), 2u);

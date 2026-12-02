@@ -116,6 +116,9 @@ const RelocationNames kReloc386 = {
 const RelocationNames kRelocAArch64 = {
     {0, "NONE"}, {257, "ABS64"}, {1024, "COPY"}, {1025, "GLOB_DAT"}, {1026, "JUMP_SLOT"}, {1027, "RELATIVE"},
     {1028, "TLS_DTPMOD"}, {1029, "TLS_DTPREL"}, {1030, "TLS_TPREL"}, {1031, "TLSDESC"}, {1032, "IRELATIVE"}};
+const RelocationNames kRelocARM = {
+    {0, "NONE"}, {2, "ABS32"}, {3, "REL32"}, {13, "TLS_DESC"}, {17, "TLS_DTPMOD32"}, {18, "TLS_DTPOFF32"},
+    {19, "TLS_TPOFF32"}, {20, "COPY"}, {21, "GLOB_DAT"}, {22, "JUMP_SLOT"}, {23, "RELATIVE"}, {160, "IRELATIVE"}};
 
 struct RelocationTable {
     std::uint16_t machine;
@@ -126,6 +129,7 @@ const RelocationTable kRelocationTables[] = {
     {62, "R_X86_64_", &kRelocX86_64},
     {3, "R_386_", &kReloc386},
     {183, "R_AARCH64_", &kRelocAArch64},
+    {40, "R_ARM_", &kRelocARM},
 };
 
 std::string relocation_type_name(std::uint16_t machine, std::uint32_t type) {

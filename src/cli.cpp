@@ -20,7 +20,7 @@ constexpr const char* kUsage =
 
     "  binweaver-cli fields <file>                    header field map (PE/ELF headers and tables)\n"
     "  binweaver-cli list <file> <table>              table: sections segments imports exports\n"
-    "                                                 symbols relocations\n"
+    "                                                 symbols relocations resources dynamic notes\n"
     "  binweaver-cli extract <file> <what> <out>      what: section:<name> segment:<n> resource:<n> overlay range:<off>:<size>\n"
     "  binweaver-cli compare <a> <b> [--json] [--all]\n"
     "  binweaver-cli hash <file> [--all]             SHA-256; --all adds MD5, SHA-1 and the PE imphash\n"
@@ -164,6 +164,27 @@ std::optional<Table> make_table(const bw::Analysis& a, std::string_view what) {
         for (const auto& r : a.relocations)
             t.rows.push_back({r.section, hex(r.offset), r.type_name, bw::printable(r.symbol),
                               r.has_addend ? std::to_string(r.addend) : ""});
+        return t;
+    }
+    if (what == "resources") {
+        t.header = {"index", "type", "name", "language", "rva", "size", "offset"};
+        for (std::size_t i = 0; i < a.resources.size(); ++i) {
+            const auto& r = a.resources[i];
+            t.rows.push_back({std::to_string(i), bw::printable(r.type), bw::printable(r.name), r.language, hex(r.rva),
+                              hex(r.size), r.offset ? hex(*r.offset) : ""});
+        }
+        return t;
+    }
+    if (what == "dynamic") {
+        t.header = {"tag", "value", "text"};
+        for (const auto& d : a.dynamic) t.rows.push_back({d.tag_name, hex(d.value), bw::printable(d.text)});
+        return t;
+    }
+    if (what == "notes") {
+        t.header = {"source", "owner", "type", "offset", "description"};
+        for (const auto& n : a.notes)
+            t.rows.push_back({n.source, bw::printable(n.owner), n.type_name.empty() ? hex(n.type) : n.type_name,
+                              hex(n.offset), bw::printable(n.description)});
         return t;
     }
     if (what == "exports") {

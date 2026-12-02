@@ -550,6 +550,44 @@ int run_extract(const bw::FileImage& file, int argc, char** argv) {
     return 0;
 }
 
+// Printable strings of the whole file or one section.
+int run_strings(const bw::FileImage& file, int argc, char** argv) {
+    using namespace bw;
+    StringOptions o;
+    if (auto m = flag_value(argc, argv, 3, "--min")) {
+        auto v = parse_number(*m);
+        if (!v || *v == 0) return usage();
+        o.min_length = static_cast<std::size_t>(*v);
+    }
+    if (auto m = flag_value(argc, argv, 3, "--max")) {
+        auto v = parse_number(*m);
+        if (!v) return usage();
+        o.max_count = static_cast<std::size_t>(*v);
+    }
+    if (has_flag(argc, argv, 3, "--ascii")) o.utf16 = false;
+    if (has_flag(argc, argv, 3, "--utf16")) o.ascii = false;
+    std::uint64_t base = 0;
+    auto bytes = file.bytes();
+    if (auto name = flag_value(argc, argv, 3, "--section")) {
+        const auto an = analyze(file);
+        const auto it = std::find_if(an.sections.begin(), an.sections.end(), [&](const Section& s) {
+            return s.name == *name && s.file_range_valid && s.size && file.contains(s.offset, s.size);
+        });
+        if (it == an.sections.end()) {
+            std::cerr << "no file-backed section named '" << *name << "'\n";
+            return 1;
+        }
+        base = it->offset;
+        bytes = bytes.subspan(static_cast<std::size_t>(it->offset), static_cast<std::size_t>(it->size));
+    }
+    const auto scan = extract_strings(bytes, o);
+    for (const auto& s : scan.strings)
+        std::cout << std::setw(12) << hex(base + s.offset) << (s.utf16 ? "  u16  " : "  asc  ") << printable(s.text)
+                  << '\n';
+    if (scan.truncated) std::cerr << "output truncated at " << o.max_count << " strings (--max)\n";
+    return 0;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -709,41 +747,7 @@ int main(int argc, char** argv) {
         return 0;
     }
     if (c == "extract") return run_extract(*a, argc, argv);
-    if (c == "strings") {
-        StringOptions o;
-        if (auto m = flag_value(argc, argv, 3, "--min")) {
-            auto v = parse_number(*m);
-            if (!v || *v == 0) return usage();
-            o.min_length = static_cast<std::size_t>(*v);
-        }
-        if (auto m = flag_value(argc, argv, 3, "--max")) {
-            auto v = parse_number(*m);
-            if (!v) return usage();
-            o.max_count = static_cast<std::size_t>(*v);
-        }
-        if (has_flag(argc, argv, 3, "--ascii")) o.utf16 = false;
-        if (has_flag(argc, argv, 3, "--utf16")) o.ascii = false;
-        std::uint64_t base = 0;
-        auto bytes = a->bytes();
-        if (auto name = flag_value(argc, argv, 3, "--section")) {
-            const auto an = analyze(*a);
-            const auto it = std::find_if(an.sections.begin(), an.sections.end(), [&](const Section& s) {
-                return s.name == *name && s.file_range_valid && s.size && a->contains(s.offset, s.size);
-            });
-            if (it == an.sections.end()) {
-                std::cerr << "no file-backed section named '" << *name << "'\n";
-                return 1;
-            }
-            base = it->offset;
-            bytes = bytes.subspan(static_cast<std::size_t>(it->offset), static_cast<std::size_t>(it->size));
-        }
-        const auto scan = extract_strings(bytes, o);
-        for (const auto& s : scan.strings)
-            std::cout << std::setw(12) << hex(base + s.offset) << (s.utf16 ? "  u16  " : "  asc  ") << printable(s.text)
-                      << '\n';
-        if (scan.truncated) std::cerr << "output truncated at " << o.max_count << " strings (--max)\n";
-        return 0;
-    }
+    if (c == "strings") return run_strings(*a, argc, argv);
     if (c == "find") {
         if (argc < 4) return usage();
         auto p = parse_pattern(argv[3], has_flag(argc, argv, 4, "--text"), e);

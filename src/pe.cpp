@@ -67,6 +67,22 @@ const char* subsystem_name(std::uint16_t s) {
     }
 }
 
+// Container formats installers and droppers commonly append as an overlay,
+// recognised by their first bytes.
+const char* overlay_format(std::span<const std::uint8_t> b) {
+    auto starts = [&](std::initializer_list<std::uint8_t> magic) {
+        return b.size() >= magic.size() && std::equal(magic.begin(), magic.end(), b.begin());
+    };
+    if (starts({'P', 'K', 3, 4})) return "ZIP archive";
+    if (starts({'7', 'z', 0xbc, 0xaf, 0x27, 0x1c})) return "7-Zip archive";
+    if (starts({'R', 'a', 'r', '!', 0x1a, 0x07})) return "RAR archive";
+    if (starts({'M', 'S', 'C', 'F'})) return "Microsoft cabinet";
+    if (starts({0x1f, 0x8b})) return "gzip data";
+    if (starts({0x7f, 'E', 'L', 'F'})) return "ELF image";
+    if (starts({'M', 'Z'})) return "MZ executable";
+    return nullptr;
+}
+
 std::string section_flags(std::uint32_t c) {
     std::string rwx;
     rwx += (c & 0x40000000u) ? 'R' : '-';
@@ -1396,6 +1412,8 @@ void PeParser::find_overlay() {
     if (overlay_end > end) {
         a_.structures.push_back({"Overlay", "overlay", end, overlay_end - end});
         add_property(a_, "Overlay", hex(overlay_end - end) + " bytes at " + hex(end));
+        if (auto head = ByteView(f_.bytes()).slice(end, std::min<std::uint64_t>(overlay_end - end, 8)))
+            if (const char* kind = overlay_format(*head)) add_property(a_, "Overlay format", kind);
         diag(a_, "pe.overlay", "Data after the last section is not mapped by the loader (overlay).", end);
     }
 }

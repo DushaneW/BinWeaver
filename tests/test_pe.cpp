@@ -756,3 +756,19 @@ TEST_CASE("pe.subsystem_names") {
     put16(b, pe::optional + 68, 99);
     CHECK_EQ(*run(b).property("Subsystem"), std::string("unknown (99)"));
 }
+
+TEST_CASE("pe.overlay_format") {
+    pe::Options o;
+    o.overlay = 0x40;
+    auto b = pe::build(o);
+    const auto a0 = run(b);
+    CHECK(a0.property("Overlay format") == nullptr);  // the fixture fills the overlay with 'Z'
+    const auto it = std::find_if(a0.structures.begin(), a0.structures.end(), [](const Region& r) { return r.kind == "overlay"; });
+    REQUIRE(it != a0.structures.end());
+    const auto at = static_cast<std::size_t>(it->offset);
+    const std::uint8_t seven_zip[] = {'7', 'z', 0xbc, 0xaf, 0x27, 0x1c};
+    std::copy(std::begin(seven_zip), std::end(seven_zip), b.begin() + static_cast<std::ptrdiff_t>(at));
+    const auto a = run(b);
+    REQUIRE(a.property("Overlay format") != nullptr);
+    CHECK_EQ(*a.property("Overlay format"), std::string("7-Zip archive"));
+}

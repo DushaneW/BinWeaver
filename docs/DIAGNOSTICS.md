@@ -209,6 +209,7 @@ times per code; the rest are counted in one `diag.suppressed` entry.
 | `heur.section.writable_executable` | warning | Heuristic: a section is both writable and executable. |
 | `heur.section.virtual_only_code` | info | Heuristic: an executable section has memory but no file data. |
 | `heur.section.high_entropy_code` | info | Heuristic: an executable section has entropy above 7.2 bits/byte. |
+| `heur.section.unusual_name` | info | Heuristic: a PE section name is empty or not printable ASCII. |
 | `heur.section.packer_name` | info | Heuristic: a section name commonly produced by a packer/protector. |
 | `heur.entry.writable_section` | warning | Heuristic: the entry point lies in a writable section. |
 | `heur.imports.dynamic_resolution` | info | Heuristic: very few imports including GetProcAddress. |

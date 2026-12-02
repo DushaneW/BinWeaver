@@ -772,3 +772,13 @@ TEST_CASE("pe.overlay_format") {
     REQUIRE(a.property("Overlay format") != nullptr);
     CHECK_EQ(*a.property("Overlay format"), std::string("7-Zip archive"));
 }
+
+TEST_CASE("pe.heuristics.unusual_section_name") {
+    auto b = pe::build();
+    CHECK(!has_code(run(b), "heur.section.unusual_name"));
+    const std::size_t text_hdr = pe::section_table(true);
+    b[text_hdr] = 0x01;
+    CHECK(has_code(run(b), "heur.section.unusual_name"));
+    std::fill_n(b.begin() + static_cast<std::ptrdiff_t>(text_hdr), 8, std::uint8_t{0});
+    CHECK(has_code(run(b), "heur.section.unusual_name"));
+}

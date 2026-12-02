@@ -71,6 +71,10 @@ void pe_heuristics(const FileImage& f, Analysis& a) {
                  "Executable section '" + s.name + "' has no file data but " + hex(s.virtual_size) +
                      " bytes in memory (typical target of an unpacking stub).", s.offset);
         if (exec) check_code_entropy(a, s);
+        // The parser names empty sections "<unnamed>" and escapes other bytes as \xNN.
+        if (s.name == "<unnamed>" || s.name.find("\\x") != std::string::npos)
+            diag(a, "heur.section.unusual_name",
+                 "Section " + std::to_string(s.index) + " has an empty or non-printable name '" + s.name + "'.", s.offset);
         for (const auto& p : kPackerSections)
             if (s.name == p.section)
                 diag(a, "heur.section.packer_name",

@@ -125,6 +125,7 @@ const std::vector<DiagnosticInfo>& diagnostic_catalog() {
         {"heur.section.writable_executable", W, "Heuristic: a section is both writable and executable."},
         {"heur.section.virtual_only_code", I, "Heuristic: an executable section has memory but no file data."},
         {"heur.section.high_entropy_code", I, "Heuristic: an executable section has entropy above 7.2 bits/byte."},
+        {"heur.section.unusual_name", I, "Heuristic: a PE section name is empty or not printable ASCII."},
         {"heur.section.packer_name", I, "Heuristic: a section name commonly produced by a packer/protector."},
         {"heur.entry.writable_section", W, "Heuristic: the entry point lies in a writable section."},
         {"heur.imports.dynamic_resolution", I, "Heuristic: very few imports including GetProcAddress."},

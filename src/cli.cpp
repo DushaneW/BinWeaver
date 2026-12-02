@@ -420,7 +420,7 @@ int main(int argc, char** argv) {
                 auto v = parse_number(argv[++i]);
                 if (!v || *v == 0 || *v > 256) return usage();
                 jobs = static_cast<unsigned>(*v);
-            } else if (arg.rfind("--", 0) == 0) return usage();
+            } else if (arg.rfind("--", 0) == 0) return bad_option(arg);
             else inputs.emplace_back(argv[i]);
         }
         return inputs.empty() ? usage() : scan(inputs, recursive, csv_path, jsonl_path, jobs);

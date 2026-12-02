@@ -450,6 +450,8 @@ TEST_CASE("elf.dynamic.tag_names") {
     CHECK(!it->text.empty());
     REQUIRE(a.property("Audit libraries") != nullptr);
     CHECK_EQ(*a.property("Audit libraries"), it->text);
+    CHECK(has_code(a, "heur.elf.audit_library"));
+    CHECK(!has_code(run(elf::build()), "heur.elf.audit_library"));
 }
 
 TEST_CASE("elf.type_names") {

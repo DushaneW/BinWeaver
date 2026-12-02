@@ -138,6 +138,7 @@ const std::vector<DiagnosticInfo>& diagnostic_catalog() {
         {"heur.segment.writable_executable", W, "Heuristic: an ELF PT_LOAD segment is writable and executable."},
         {"heur.stack.executable", W, "Heuristic: PT_GNU_STACK requests an executable stack."},
         {"heur.elf.relative_search_path", W, "Heuristic: RPATH/RUNPATH has an empty or relative entry."},
+        {"heur.elf.audit_library", W, "Heuristic: DT_AUDIT/DT_DEPAUDIT names an rtld-audit library to inject."},
         {"heur.elf.no_section_headers", I,
  "Heuristic: an ELF executable has no section headers."},
 

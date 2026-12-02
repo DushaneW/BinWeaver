@@ -145,6 +145,10 @@ void elf_heuristics(Analysis& a) {
             start = end + 1;
         }
     }
+    for (const char* key : {"Audit libraries", "Dependency audit libraries"})
+        if (const auto* libs = a.property(key))
+            diag(a, "heur.elf.audit_library",
+                 std::string(key) + " '" + *libs + "' are loaded into the process before its own code (rtld-audit).");
     if (const auto* stack = a.property("Stack"); stack && stack->rfind("executable", 0) == 0)
 
         diag(a, "heur.stack.executable", "PT_GNU_STACK requests an executable stack.");

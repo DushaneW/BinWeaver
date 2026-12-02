@@ -32,7 +32,7 @@ constexpr const char* kUsage =
     "  binweaver-cli strings <file> [--min <n>] [--ascii | --utf16] [--max <n>]\n"
     "  binweaver-cli icon <file> <out.ico> [--index <n>]   extract a PE icon group\n"
     "  binweaver-cli match <rules> <file-or-dir>... [--recursive]  run a rule file (docs/RULES.md)\n"
-    "  binweaver-cli scan <dir-or-file>... [--recursive] [--csv <out.csv>] [--jobs <n>]\n"
+    "  binweaver-cli scan <dir-or-file>... [--recursive] [--csv <out.csv>] [--jsonl <out.jsonl>] [--jobs <n>]\n"
     "  binweaver-cli diagnostics                   list stable diagnostic codes\n"
     "  binweaver-cli --version\n"
 
@@ -223,6 +223,25 @@ void print_table(const Table& t) {
     for (const auto& r : t.rows) line(r);
 }
 
+std::string json_string(std::string_view v) {
+    static constexpr char digits[] = "0123456789abcdef";
+    std::string out = "\"";
+    for (char ch : v) {
+        const auto c = static_cast<unsigned char>(ch);
+        if (c == '"' || c == '\\') {
+            out += '\\';
+            out += ch;
+        } else if (c < 0x20 || c == 0x7f) {
+            out += "\\u00";
+            out += digits[c >> 4];
+            out += digits[c & 15];
+        } else {
+            out += ch;
+        }
+    }
+    return out + '"';
+}
+
 struct ScanRow {
     std::string path, error;
     bw::Analysis a;
@@ -230,7 +249,8 @@ struct ScanRow {
 
 // Analyzes every regular file under the given paths on `jobs` threads and
 // writes one CSV row per file (in path order) plus a summary to stdout.
-int scan(const std::vector<std::filesystem::path>& inputs, bool recursive, const std::string& csv_path, unsigned jobs) {
+int scan(const std::vector<std::filesystem::path>& inputs, bool recursive, const std::string& csv_path,
+         const std::string& jsonl_path, unsigned jobs) {
     const auto files = collect_files(inputs, recursive);
     std::vector<ScanRow> rows(files.size());
     std::atomic<std::size_t> next{0};
@@ -260,6 +280,14 @@ int scan(const std::vector<std::filesystem::path>& inputs, bool recursive, const
         }
         out << "path,size,format,architecture,bitness,file_type,sha256,imphash,errors,warnings,heuristics,signer,signature_digest,open_error\n";
     }
+    std::ofstream jsonl;
+    if (!jsonl_path.empty()) {
+        jsonl.open(jsonl_path, std::ios::binary);
+        if (!jsonl) {
+            std::cerr << "cannot write " << jsonl_path << '\n';
+            return 1;
+        }
+    }
     std::map<std::string, std::size_t> formats, heuristics;
     std::size_t with_errors = 0, unreadable = 0, signed_files = 0, digest_mismatch = 0;
     for (const auto& r : rows) {
@@ -284,6 +312,17 @@ int scan(const std::vector<std::filesystem::path>& inputs, bool recursive, const
                 << ',' << csv(r.a.bitness) << ',' << csv(r.a.file_type) << ',' << r.a.sha256 << ',' << r.a.imphash << ','
                 << errors << ',' << warnings << ',' << csv(heur) << ',' << csv(sig ? sig->signer_subject : "") << ','
                 << csv(sig ? sig->digest_status : "") << ',' << csv(r.error) << '\n';
+        if (jsonl) {
+            jsonl << "{\"path\":" << json_string(r.path) << ",\"size\":" << r.a.file_size
+                  << ",\"format\":" << json_string(bw::format_name(r.a.format))
+                  << ",\"architecture\":" << json_string(r.a.architecture) << ",\"file_type\":" << json_string(r.a.file_type)
+                  << ",\"sha256\":" << json_string(r.a.sha256) << ",\"imphash\":" << json_string(r.a.imphash)
+                  << ",\"errors\":" << errors << ",\"warnings\":" << warnings << ",\"diagnostics\":[";
+            for (std::size_t k = 0; k < r.a.diagnostics.size(); ++k)
+                jsonl << (k ? "," : "") << json_string(r.a.diagnostics[k].code);
+            jsonl << "],\"signer\":" << json_string(sig ? sig->signer_subject : "")
+                  << ",\"open_error\":" << json_string(r.error) << "}\n";
+        }
     }
     std::cout << "scanned " << rows.size() << " files (" << unreadable << " unreadable)\n";
     for (const auto& [k, v] : formats) std::cout << "  " << std::left << std::setw(10) << k << v << '\n';
@@ -369,13 +408,14 @@ int main(int argc, char** argv) {
     }
     if (c == "scan") {
         std::vector<std::filesystem::path> inputs;
-        std::string csv_path;
+        std::string csv_path, jsonl_path;
         bool recursive = false;
         unsigned jobs = std::max(1u, std::thread::hardware_concurrency());
         for (int i = 2; i < argc; ++i) {
             const std::string_view arg = argv[i];
             if (arg == "--recursive") recursive = true;
             else if (arg == "--csv" && i + 1 < argc) csv_path = argv[++i];
+            else if (arg == "--jsonl" && i + 1 < argc) jsonl_path = argv[++i];
             else if (arg == "--jobs" && i + 1 < argc) {
                 auto v = parse_number(argv[++i]);
                 if (!v || *v == 0 || *v > 256) return usage();
@@ -383,7 +423,7 @@ int main(int argc, char** argv) {
             } else if (arg.rfind("--", 0) == 0) return usage();
             else inputs.emplace_back(argv[i]);
         }
-        return inputs.empty() ? usage() : scan(inputs, recursive, csv_path, jobs);
+        return inputs.empty() ? usage() : scan(inputs, recursive, csv_path, jsonl_path, jobs);
     }
 
     if (c == "inspect") {

@@ -74,6 +74,10 @@ add_test(NAME cli-map COMMAND binweaver-cli map ${CMAKE_CURRENT_SOURCE_DIR}/corp
 set_tests_properties(cli-map PROPERTIES PASS_REGULAR_EXPRESSION "file offset 0x702 \\(\\.rdata\\)")
 add_test(NAME cli-scan COMMAND binweaver-cli scan ${CMAKE_CURRENT_SOURCE_DIR}/corpus --recursive --jobs 4)
 set_tests_properties(cli-scan PROPERTIES PASS_REGULAR_EXPRESSION "scanned 2[0-9] files \\(0 unreadable\\)")
+add_test(NAME cli-scan-jsonl COMMAND binweaver-cli scan ${CMAKE_CURRENT_SOURCE_DIR}/corpus/elf --jsonl ${CMAKE_CURRENT_BINARY_DIR}/scan.jsonl)
+set_tests_properties(cli-scan-jsonl PROPERTIES FIXTURES_SETUP scan_jsonl)
+add_test(NAME cli-scan-jsonl-content COMMAND binweaver-cli find ${CMAKE_CURRENT_BINARY_DIR}/scan.jsonl "\"architecture\":\"x86-64\"" --text)
+set_tests_properties(cli-scan-jsonl-content PROPERTIES FIXTURES_REQUIRED scan_jsonl)
 add_test(NAME cli-match COMMAND binweaver-cli match ${PROJECT_SOURCE_DIR}/examples/rules/example.rules
                                 ${CMAKE_CURRENT_SOURCE_DIR}/corpus/pe/clean-pe32plus.dll)
 set_tests_properties(cli-match PROPERTIES PASS_REGULAR_EXPRESSION "fixture_exports_forwarder .*\\$fwd@0x8b0")

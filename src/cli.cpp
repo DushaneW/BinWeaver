@@ -390,7 +390,9 @@ int main(int argc, char** argv) {
             const auto hits = match_rules(rules, an, *f);
             matched_files += !hits.empty();
             for (const auto& h : hits) {
-                std::cout << h.rule << ' ' << p.string();
+                std::cout << h.rule;
+                for (std::size_t t = 0; t < h.tags.size(); ++t) std::cout << (t ? "," : " [") << h.tags[t];
+                std::cout << (h.tags.empty() ? "" : "]") << ' ' << p.string();
                 for (const auto& m : h.matched) std::cout << ' ' << m.id << (m.offset ? "@" + hex(*m.offset) : std::string());
                 std::cout << '\n';
             }

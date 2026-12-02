@@ -90,7 +90,7 @@ add_test(NAME cli-scan-jsonl-content COMMAND binweaver-cli find ${CMAKE_CURRENT_
 set_tests_properties(cli-scan-jsonl-content PROPERTIES FIXTURES_REQUIRED scan_jsonl)
 add_test(NAME cli-match COMMAND binweaver-cli match ${PROJECT_SOURCE_DIR}/examples/rules/example.rules
                                 ${CMAKE_CURRENT_SOURCE_DIR}/corpus/pe/clean-pe32plus.dll)
-set_tests_properties(cli-match PROPERTIES PASS_REGULAR_EXPRESSION "fixture_exports_forwarder .*\\$fwd@0x8b0")
+set_tests_properties(cli-match PROPERTIES PASS_REGULAR_EXPRESSION "fixture_exports_forwarder \\[test\\] .*\\$fwd@0x8b0")
 add_test(NAME cli-extract COMMAND binweaver-cli extract ${CMAKE_CURRENT_SOURCE_DIR}/corpus/pe/clean-pe32plus.dll
                                   section:.rdata ${CMAKE_CURRENT_BINARY_DIR}/extracted-rdata.bin)
 set_tests_properties(cli-extract PROPERTIES PASS_REGULAR_EXPRESSION "wrote 1024 bytes from \\[0x600, \\+0x400\\)"

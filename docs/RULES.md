@@ -54,12 +54,12 @@ error, so a typo cannot silently disable a rule in CI.
 
 ## Output
 
-One line per matching rule and file: the rule name, the path, and each
-matched pattern id. Byte patterns also show the file offset of their first
-match:
+One line per matching rule and file: the rule name with its tags, the path,
+and each matched pattern id. Byte patterns also show the file offset of
+their first match:
 
 ```text
-fixture_exports_forwarder tests/corpus/pe/clean-pe32plus.dll $fwd@0x8b0
+fixture_exports_forwarder [test] tests/corpus/pe/clean-pe32plus.dll $fwd@0x8b0
 ```
 
 ## Example

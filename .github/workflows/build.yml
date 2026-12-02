@@ -60,7 +60,7 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
-      - run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DBINWEAVER_BUILD_BENCH=ON
+      - run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DBINWEAVER_BUILD_BENCH=ON -DBINWEAVER_WERROR=ON
       - run: cmake --build build --config Release --parallel
       - run: ctest --test-dir build -C Release --output-on-failure
 

@@ -29,7 +29,7 @@ constexpr const char* kUsage =
     "  binweaver-cli locate <file> <offset>        regions containing a file offset\n"
     "  binweaver-cli map <file> <address>          PE RVA / ELF virtual address -> file offset\n"
     "  binweaver-cli find <file> <pattern> [--text] [--max <n>]\n"
-    "  binweaver-cli strings <file> [--min <n>] [--ascii | --utf16] [--max <n>]\n"
+    "  binweaver-cli strings <file> [--min <n>] [--ascii | --utf16] [--max <n>] [--section <name>]\n"
     "  binweaver-cli icon <file> <out.ico> [--index <n>]   extract a PE icon group\n"
     "  binweaver-cli match <rules> <file-or-dir>... [--recursive]  run a rule file (docs/RULES.md)\n"
     "  binweaver-cli scan <dir-or-file>... [--recursive] [--csv <out.csv>] [--jsonl <out.jsonl>] [--jobs <n>]\n"
@@ -452,7 +452,7 @@ int main(int argc, char** argv) {
         {"fields", {}},
         {"list", {{"--csv", false}}},
         {"extract", {}},
-        {"strings", {{"--min", true}, {"--max", true}, {"--ascii", false}, {"--utf16", false}}},
+        {"strings", {{"--min", true}, {"--max", true}, {"--ascii", false}, {"--utf16", false}, {"--section", true}}},
         {"find", {{"--text", false}, {"--max", true}}},
     };
     const auto known = std::find_if(std::begin(command_flags), std::end(command_flags),
@@ -620,9 +620,24 @@ int main(int argc, char** argv) {
         }
         if (has_flag(argc, argv, 3, "--ascii")) o.utf16 = false;
         if (has_flag(argc, argv, 3, "--utf16")) o.ascii = false;
-        const auto scan = extract_strings(a->bytes(), o);
+        std::uint64_t base = 0;
+        auto bytes = a->bytes();
+        if (auto name = flag_value(argc, argv, 3, "--section")) {
+            const auto an = analyze(*a);
+            const auto it = std::find_if(an.sections.begin(), an.sections.end(), [&](const Section& s) {
+                return s.name == *name && s.file_range_valid && s.size && a->contains(s.offset, s.size);
+            });
+            if (it == an.sections.end()) {
+                std::cerr << "no file-backed section named '" << *name << "'\n";
+                return 1;
+            }
+            base = it->offset;
+            bytes = bytes.subspan(static_cast<std::size_t>(it->offset), static_cast<std::size_t>(it->size));
+        }
+        const auto scan = extract_strings(bytes, o);
         for (const auto& s : scan.strings)
-            std::cout << std::setw(12) << hex(s.offset) << (s.utf16 ? "  u16  " : "  asc  ") << printable(s.text) << '\n';
+            std::cout << std::setw(12) << hex(base + s.offset) << (s.utf16 ? "  u16  " : "  asc  ") << printable(s.text)
+                      << '\n';
         if (scan.truncated) std::cerr << "output truncated at " << o.max_count << " strings (--max)\n";
         return 0;
     }

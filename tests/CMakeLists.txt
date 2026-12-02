@@ -51,6 +51,8 @@ add_test(NAME cli-list-unknown COMMAND binweaver-cli list ${CMAKE_CURRENT_SOURCE
 set_tests_properties(cli-list-unknown PROPERTIES WILL_FAIL TRUE)
 add_test(NAME cli-list-csv COMMAND binweaver-cli list ${CMAKE_CURRENT_SOURCE_DIR}/corpus/pe/clean-pe32plus.dll exports --csv)
 set_tests_properties(cli-list-csv PROPERTIES PASS_REGULAR_EXPRESSION "^\"ordinal\",\"name\",\"rva\",\"forwarder\"\n\"1\",\"alpha\",\"0x1000\",\"\"")
+add_test(NAME cli-strings-section COMMAND binweaver-cli strings ${CMAKE_CURRENT_SOURCE_DIR}/corpus/pe/clean-pe32plus.dll --section .rdata --ascii)
+set_tests_properties(cli-strings-section PROPERTIES PASS_REGULAR_EXPRESSION "0x8b0  asc  KERNEL32\.ExitProcess")
 add_test(NAME cli-help COMMAND binweaver-cli --help)
 set_tests_properties(cli-help PROPERTIES PASS_REGULAR_EXPRESSION "^Usage:")
 add_test(NAME cli-version COMMAND binweaver-cli --version)

@@ -20,6 +20,7 @@ constexpr const char* kUsage =
 
     "  binweaver-cli fields <file>                    header field map (PE/ELF headers and tables)\n"
     "  binweaver-cli list <file> <table>              table: sections segments imports exports\n"
+    "                                                 symbols relocations\n"
     "  binweaver-cli extract <file> <what> <out>      what: section:<name> segment:<n> resource:<n> overlay range:<off>:<size>\n"
     "  binweaver-cli compare <a> <b> [--json] [--all]\n"
     "  binweaver-cli hash <file> [--all]             SHA-256; --all adds MD5, SHA-1 and the PE imphash\n"
@@ -149,6 +150,20 @@ std::optional<Table> make_table(const bw::Analysis& a, std::string_view what) {
         for (const auto& i : a.imports)
             t.rows.push_back({bw::printable(i.library), bw::printable(i.name), i.ordinal ? std::to_string(*i.ordinal) : "",
                               std::to_string(i.hint), i.delayed ? "yes" : "no", hex(i.thunk_rva)});
+        return t;
+    }
+    if (what == "symbols") {
+        t.header = {"table", "index", "name", "value", "size", "type", "bind", "visibility", "section", "version"};
+        for (const auto& s : a.symbols)
+            t.rows.push_back({s.table, std::to_string(s.index), bw::printable(s.name), hex(s.value), std::to_string(s.size),
+                              s.type, s.bind, s.visibility, std::to_string(s.section_index), bw::printable(s.version)});
+        return t;
+    }
+    if (what == "relocations") {
+        t.header = {"section", "offset", "type", "symbol", "addend"};
+        for (const auto& r : a.relocations)
+            t.rows.push_back({r.section, hex(r.offset), r.type_name, bw::printable(r.symbol),
+                              r.has_addend ? std::to_string(r.addend) : ""});
         return t;
     }
     if (what == "exports") {

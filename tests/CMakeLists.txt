@@ -43,6 +43,8 @@ add_test(NAME cli-list-sections COMMAND binweaver-cli list ${CMAKE_CURRENT_SOURC
 set_tests_properties(cli-list-sections PROPERTIES PASS_REGULAR_EXPRESSION "^index +name +kind.*\n0 +\.text +PE section +0x400")
 add_test(NAME cli-list-imports COMMAND binweaver-cli list ${CMAKE_CURRENT_SOURCE_DIR}/corpus/pe/clean-pe32plus.dll imports)
 set_tests_properties(cli-list-imports PROPERTIES PASS_REGULAR_EXPRESSION "KERNEL32\.dll +ExitProcess")
+add_test(NAME cli-list-relocations COMMAND binweaver-cli list ${CMAKE_CURRENT_SOURCE_DIR}/corpus/elf/clean-elf64le.so relocations)
+set_tests_properties(cli-list-relocations PROPERTIES PASS_REGULAR_EXPRESSION "R_X86_64_GLOB_DAT +puts")
 add_test(NAME cli-help COMMAND binweaver-cli --help)
 set_tests_properties(cli-help PROPERTIES PASS_REGULAR_EXPRESSION "^Usage:")
 add_test(NAME cli-version COMMAND binweaver-cli --version)

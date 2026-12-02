@@ -108,7 +108,10 @@ using RelocationNames = std::map<std::uint32_t, const char*>;
 const RelocationNames kRelocX86_64 = {
     {0, "NONE"}, {1, "64"}, {2, "PC32"}, {3, "GOT32"}, {4, "PLT32"}, {5, "COPY"}, {6, "GLOB_DAT"},
     {7, "JUMP_SLOT"}, {8, "RELATIVE"}, {9, "GOTPCREL"}, {10, "32"}, {11, "32S"}, {16, "DTPMOD64"},
-    {17, "DTPOFF64"}, {18, "TPOFF64"}, {37, "IRELATIVE"}, {41, "GOTPCRELX"}, {42, "REX_GOTPCRELX"}};
+    {12, "16"}, {13, "PC16"}, {14, "8"}, {15, "PC8"}, {17, "DTPOFF64"}, {18, "TPOFF64"}, {19, "TLSGD"}, {20, "TLSLD"},
+    {21, "DTPOFF32"}, {22, "GOTTPOFF"}, {23, "TPOFF32"}, {24, "PC64"}, {25, "GOTOFF64"}, {26, "GOTPC32"},
+    {32, "SIZE32"}, {33, "SIZE64"}, {34, "GOTPC32_TLSDESC"}, {35, "TLSDESC_CALL"}, {36, "TLSDESC"},
+    {37, "IRELATIVE"}, {38, "RELATIVE64"}, {41, "GOTPCRELX"}, {42, "REX_GOTPCRELX"}};
 const RelocationNames kReloc386 = {
     {0, "NONE"}, {1, "32"}, {2, "PC32"}, {3, "GOT32"}, {4, "PLT32"}, {5, "COPY"}, {6, "GLOB_DAT"},
     {7, "JMP_SLOT"}, {8, "RELATIVE"}, {14, "TLS_TPOFF"}, {35, "TLS_DTPMOD32"}, {36, "TLS_DTPOFF32"},

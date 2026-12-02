@@ -27,9 +27,16 @@ end
 
 rule self_extracting_overlay
   tags installer
-  scope overlay
-  hex $zip = 50 4B 03 04
-  hex $7z = 37 7A BC AF 27 1C
+  property $zip = Overlay format equals ZIP archive
+  property $7z = Overlay format equals 7-Zip archive
+  property $cab = Overlay format equals Microsoft cabinet
+  condition any
+end
+
+rule dropper_overlay
+  tags dropper
+  diagnostic $exe = heur.overlay.embedded_executable
+  diagnostic $res = heur.resource.embedded_executable
   condition any
 end
 

@@ -26,7 +26,10 @@ add_test(NAME corpus-replay COMMAND binweaver-replay ${CMAKE_CURRENT_SOURCE_DIR}
 # CLI smoke tests: exit codes and output shape.
 add_test(NAME cli-usage COMMAND binweaver-cli)
 set_tests_properties(cli-usage PROPERTIES WILL_FAIL TRUE)
+add_test(NAME cli-help COMMAND binweaver-cli --help)
+set_tests_properties(cli-help PROPERTIES PASS_REGULAR_EXPRESSION "^Usage:")
 add_test(NAME cli-version COMMAND binweaver-cli --version)
+
 set_tests_properties(cli-version PROPERTIES PASS_REGULAR_EXPRESSION "^binweaver-cli ${PROJECT_VERSION}\n$")
 
 add_test(NAME cli-inspect-clean COMMAND binweaver-cli inspect ${CMAKE_CURRENT_SOURCE_DIR}/corpus/pe/clean-pe32plus.dll)

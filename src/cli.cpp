@@ -179,7 +179,12 @@ int main(int argc, char** argv) {
     const std::string c = argv[1];
     std::string e;
 
+    if (c == "--help" || c == "-h" || c == "help") {
+        std::cout << kUsage;
+        return 0;
+    }
     if (c == "--version" || c == "version") {
+
         std::cout << "binweaver-cli " << kVersion << '\n';
         return 0;
     }

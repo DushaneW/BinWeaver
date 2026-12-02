@@ -87,33 +87,24 @@ ctest --test-dir build --output-on-failure
 | `BINWEAVER_FUZZ` | `OFF` | libFuzzer harness (Clang) |
 | `BINWEAVER_WERROR` | `OFF` | Treat warnings as errors |
 
-## CLI Usage
+## Command line
 
 ```bash
-# Inspection & Reporting
-binweaver-cli inspect app.exe                         # Text report (exits 1 on structural errors)
-binweaver-cli inspect libfoo.so --json                # JSON output (schema v2)
-binweaver-cli inspect app.exe --html > report.html    # Self-contained HTML report
-binweaver-cli inspect app.exe --sarif > app.sarif     # Diagnostics as SARIF 2.1.0 for code-scanning tools
-binweaver-cli inspect app.exe --markdown              # Markdown summary for issues and pull requests
-
-binweaver-cli fields app.exe                          # Dump every header field with offset and value
-binweaver-cli diagnostics                             # List every diagnostic code
-
-# Addressing & Search
-binweaver-cli map app.exe 0x2104                      # Convert RVA / VA to file offset
-binweaver-cli locate app.exe 0x1a00                   # Show structures enclosing a file offset
-binweaver-cli find app.exe "e8 ?? ?? ?? ?? 48"        # Wildcard byte search
-binweaver-cli strings app.exe --min 8 --utf16         # Extract printable ASCII/UTF-16 strings
-binweaver-cli entropy app.exe --window 4096           # Sliding-window entropy calculation
-
-# Diffing, Extraction & Batch Processing
-binweaver-cli compare old.dll new.dll                 # Structural + raw positional byte diff
-binweaver-cli icon app.exe app.ico                    # Extract application icon to .ico
-binweaver-cli extract app.exe section:.text text.bin  # Dump section:, segment:, resource:, overlay, or range:
-binweaver-cli scan C:\Windows\System32 --csv out.csv --recursive
+binweaver-cli inspect app.exe                      # text report; exit 1 on structural errors
+binweaver-cli inspect libfoo.so --json             # full analysis as JSON
+binweaver-cli inspect app.exe --sarif > app.sarif  # diagnostics for code-scanning tools
+binweaver-cli inspect app.exe --markdown           # summary for an issue or pull request
+binweaver-cli list app.exe imports --csv           # one table
+binweaver-cli map app.exe 0x2104                   # RVA or virtual address to file offset
+binweaver-cli find app.exe "e8 ?? ?? ?? ?? 48"     # wildcard byte search
+binweaver-cli strings app.exe --section .rdata     # strings from one section
+binweaver-cli compare old.dll new.dll --exit-code  # structural and byte diff
+binweaver-cli extract app.exe section:.text text.bin
+binweaver-cli scan C:\Windows\System32 --recursive --jsonl out.jsonl
 binweaver-cli match examples/rules/example.rules C:\Windows\System32
 ```
+
+Every command and option is described in [docs/CLI.md](docs/CLI.md).
 
 ### Rules (`examples/rules/example.rules`)
 

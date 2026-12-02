@@ -822,7 +822,9 @@ void ElfParser::parse_dynamic() {
         d.tag = t;
         d.tag_name = dynamic_tag_name(t);
         d.value = v;
-        if (t == 1 || t == 14 || t == 15 || t == 29) {
+        const bool string_tag = t == 1 || t == 14 || t == 15 || t == 29 || t == 0x6ffffefa || t == 0x6ffffefb ||
+                                t == 0x6ffffefc || t == 0x7ffffffd || t == 0x7fffffff;
+        if (string_tag) {
             if (strtab) {
                 if (auto s = string_at(strtab->first, strtab->second, v)) d.text = *s;
                 else limited_("elf.dynamic.string", d.tag_name + " string offset " + hex(v) + " is invalid.", offset);
@@ -831,6 +833,8 @@ void ElfParser::parse_dynamic() {
             if (t == 14) add_property(a_, "SONAME", d.text);
             if (t == 15) add_property(a_, "RPATH", d.text);
             if (t == 29) add_property(a_, "RUNPATH", d.text);
+            if (t == 0x6ffffefc) add_property(a_, "Audit libraries", d.text);
+            if (t == 0x6ffffefb) add_property(a_, "Dependency audit libraries", d.text);
         } else if (t == 30) {
             d.text = join_flags_text(v, {{1, "ORIGIN"}, {2, "SYMBOLIC"}, {4, "TEXTREL"}, {8, "BIND_NOW"}, {0x10, "STATIC_TLS"}});
             if (v & 8) add_property(a_, "BIND_NOW", "set (DT_FLAGS)");

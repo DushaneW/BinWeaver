@@ -441,6 +441,13 @@ TEST_CASE("elf.dynamic.tag_names") {
     elf::Layout L;
     auto b = elf::build({}, &L);
     put(b, L.dynamic + 9 * 16, 0x6ffffefc, 8);  // DT_FLAGS_1 slot -> DT_AUDIT
+    std::uint64_t soname = 0;  // reuse the DT_SONAME string
+    for (int i = 0; i < 8; ++i) soname |= std::uint64_t{b[L.dynamic + 16 + 8 + static_cast<std::size_t>(i)]} << (8 * i);
+    put(b, L.dynamic + 9 * 16 + 8, soname, 8);
     const auto a = run(b);
-    CHECK(std::any_of(a.dynamic.begin(), a.dynamic.end(), [](const DynamicEntry& d) { return d.tag_name == "DT_AUDIT"; }));
+    const auto it = std::find_if(a.dynamic.begin(), a.dynamic.end(), [](const DynamicEntry& d) { return d.tag_name == "DT_AUDIT"; });
+    REQUIRE(it != a.dynamic.end());
+    CHECK(!it->text.empty());
+    REQUIRE(a.property("Audit libraries") != nullptr);
+    CHECK_EQ(*a.property("Audit libraries"), it->text);
 }

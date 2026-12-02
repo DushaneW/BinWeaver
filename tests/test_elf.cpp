@@ -451,3 +451,13 @@ TEST_CASE("elf.dynamic.tag_names") {
     REQUIRE(a.property("Audit libraries") != nullptr);
     CHECK_EQ(*a.property("Audit libraries"), it->text);
 }
+
+TEST_CASE("elf.type_names") {
+    elf::Layout L;
+    auto b = elf::build({}, &L);
+    put(b, L.shoff + L.index_note * L.shentsize + 4, 0x6fff4c03, 4);  // .note.gnu.build-id -> SHT_LLVM_ADDRSIG
+    put(b, L.phoff + 5 * L.phentsize, 0x6474e554, 4);                 // last program header -> PT_GNU_SFRAME
+    const auto a = run(b);
+    CHECK_EQ(a.sections[L.index_note].kind, std::string("SHT_LLVM_ADDRSIG"));
+    CHECK_EQ(a.segments.back().kind, std::string("PT_GNU_SFRAME"));
+}

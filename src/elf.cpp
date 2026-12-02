@@ -35,8 +35,19 @@ std::string section_type_name(std::uint32_t t) {
     case 17: return "SHT_GROUP";
     case 18: return "SHT_SYMTAB_SHNDX";
     case 19: return "SHT_RELR";
+    case 0x60000001: return "SHT_ANDROID_REL";
+    case 0x60000002: return "SHT_ANDROID_RELA";
+    case 0x6fff4c01: return "SHT_LLVM_LINKER_OPTIONS";
+    case 0x6fff4c03: return "SHT_LLVM_ADDRSIG";
+    case 0x6fff4c04: return "SHT_LLVM_DEPENDENT_LIBRARIES";
+    case 0x6fff4c09: return "SHT_LLVM_CALL_GRAPH_PROFILE";
+    case 0x6fff4c0a: return "SHT_LLVM_BB_ADDR_MAP";
+    case 0x6fffff00: return "SHT_ANDROID_RELR";
+    case 0x6ffffff4: return "SHT_GNU_SFRAME";
     case 0x6ffffff5: return "SHT_GNU_ATTRIBUTES";
     case 0x6ffffff6: return "SHT_GNU_HASH";
+    case 0x6ffffff7: return "SHT_GNU_LIBLIST";
+    case 0x6ffffff8: return "SHT_CHECKSUM";
     case 0x6ffffffd: return "SHT_GNU_verdef";
     case 0x6ffffffe: return "SHT_GNU_verneed";
     case 0x6fffffff: return "SHT_GNU_versym";
@@ -61,6 +72,12 @@ std::string segment_type_name(std::uint32_t t) {
     case 0x6474e551: return "PT_GNU_STACK";
     case 0x6474e552: return "PT_GNU_RELRO";
     case 0x6474e553: return "PT_GNU_PROPERTY";
+    case 0x6474e554: return "PT_GNU_SFRAME";
+    case 0x65a3dbe6: return "PT_OPENBSD_RANDOMIZE";
+    case 0x65a3dbe7: return "PT_OPENBSD_WXNEEDED";
+    case 0x65a41be6: return "PT_OPENBSD_BOOTDATA";
+    case 0x6ffffffa: return "PT_SUNWBSS";
+    case 0x6ffffffb: return "PT_SUNWSTACK";
     default:
         if (t >= 0x70000000 && t <= 0x7fffffff) return "PT_LOPROC+" + hex(t - 0x70000000);
         if (t >= 0x60000000 && t <= 0x6fffffff) return "PT_LOOS+" + hex(t - 0x60000000);

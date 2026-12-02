@@ -10,6 +10,7 @@
 #include <thread>
 #include <iomanip>
 #include <iostream>
+#include <sstream>
 
 namespace {
 
@@ -18,6 +19,7 @@ constexpr const char* kUsage =
     "  binweaver-cli inspect <file> [--json | --html | --sarif] [--no-mmap]\n"
 
     "  binweaver-cli fields <file>                    header field map (PE/ELF headers and tables)\n"
+    "  binweaver-cli list <file> <table>              table: sections segments\n"
     "  binweaver-cli extract <file> <what> <out>      what: section:<name> segment:<n> resource:<n> overlay range:<off>:<size>\n"
     "  binweaver-cli compare <a> <b> [--json] [--all]\n"
     "  binweaver-cli hash <file> [--all]             SHA-256; --all adds MD5, SHA-1 and the PE imphash\n"
@@ -116,6 +118,50 @@ std::vector<std::filesystem::path> collect_files(const std::vector<std::filesyst
     }
     std::sort(files.begin(), files.end());
     return files;
+}
+
+struct Table {
+    std::vector<std::string> header;
+    std::vector<std::vector<std::string>> rows;
+};
+
+std::string fixed(double v, int digits) {
+    std::ostringstream o;
+    o << std::fixed << std::setprecision(digits) << v;
+    return o.str();
+}
+
+std::optional<Table> make_table(const bw::Analysis& a, std::string_view what) {
+    using bw::hex;
+    Table t;
+    if (what == "sections" || what == "segments") {
+        t.header = {"index", "name", "kind", "offset", "size", "address", "virtual_size", "flags", "entropy"};
+        for (const auto& s : what == "sections" ? a.sections : a.segments) {
+            std::string e;
+            if (s.entropy) e = fixed(*s.entropy, 2);
+            t.rows.push_back({std::to_string(s.index), bw::printable(s.name), s.kind, hex(s.offset), hex(s.size),
+                              hex(s.address), hex(s.virtual_size), s.flags_text, e});
+        }
+        return t;
+    }
+    return std::nullopt;
+}
+
+void print_table(const Table& t) {
+    std::vector<std::size_t> width(t.header.size());
+    for (std::size_t c = 0; c < t.header.size(); ++c) width[c] = t.header[c].size();
+    for (const auto& r : t.rows)
+        for (std::size_t c = 0; c < r.size(); ++c) width[c] = std::max(width[c], r[c].size());
+    auto line = [&](const std::vector<std::string>& cells) {
+        std::string out;
+        for (std::size_t c = 0; c < cells.size(); ++c) {
+            out += cells[c];
+            if (c + 1 < cells.size()) out.append(width[c] - cells[c].size() + 2, ' ');
+        }
+        std::cout << out << '\n';
+    };
+    line(t.header);
+    for (const auto& r : t.rows) line(r);
 }
 
 struct ScanRow {
@@ -303,6 +349,7 @@ int main(int argc, char** argv) {
         {"map", {}},
         {"icon", {{"--index", true}}},
         {"fields", {}},
+        {"list", {}},
         {"extract", {}},
         {"strings", {{"--min", true}, {"--max", true}, {"--ascii", false}, {"--utf16", false}}},
         {"find", {{"--text", false}, {"--max", true}}},
@@ -397,6 +444,13 @@ int main(int argc, char** argv) {
         }
         std::cout << "wrote " << ico->size() << " bytes, " << ((*ico)[4] | ((*ico)[5] << 8)) << " image(s), group " << index
                   << " of " << icon_group_count(an) << '\n';
+        return 0;
+    }
+    if (c == "list") {
+        if (argc < 4) return usage();
+        const auto table = make_table(analyze(*a), argv[3]);
+        if (!table) return usage();
+        print_table(*table);
         return 0;
     }
     if (c == "fields") {

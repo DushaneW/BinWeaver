@@ -64,14 +64,9 @@ std::string csv(std::string_view v) {
     return out + '"';
 }
 
-struct ScanRow {
-    std::string path, error;
-    bw::Analysis a;
-};
-
-// Analyzes every regular file under the given paths on `jobs` threads and
-// writes one CSV row per file (in path order) plus a summary to stdout.
-int scan(const std::vector<std::filesystem::path>& inputs, bool recursive, const std::string& csv_path, unsigned jobs) {
+// Expands directories (one level, or all levels with `recursive`) into the
+// regular files they contain. Missing inputs are reported on stderr.
+std::vector<std::filesystem::path> collect_files(const std::vector<std::filesystem::path>& inputs, bool recursive) {
     namespace fs = std::filesystem;
     std::vector<fs::path> files;
     std::error_code ec;
@@ -92,6 +87,18 @@ int scan(const std::vector<std::filesystem::path>& inputs, bool recursive, const
         }
     }
     std::sort(files.begin(), files.end());
+    return files;
+}
+
+struct ScanRow {
+    std::string path, error;
+    bw::Analysis a;
+};
+
+// Analyzes every regular file under the given paths on `jobs` threads and
+// writes one CSV row per file (in path order) plus a summary to stdout.
+int scan(const std::vector<std::filesystem::path>& inputs, bool recursive, const std::string& csv_path, unsigned jobs) {
+    const auto files = collect_files(inputs, recursive);
     std::vector<ScanRow> rows(files.size());
     std::atomic<std::size_t> next{0};
     auto worker = [&] {
@@ -189,27 +196,12 @@ int main(int argc, char** argv) {
         for (const auto& er : errors) std::cerr << argv[2] << ": " << er << '\n';
         if (!errors.empty()) return 2;
         bool recursive = false;
-        std::vector<std::filesystem::path> files;
-        for (int i = 3; i < argc; ++i)
-            if (std::string_view(argv[i]) == "--recursive") recursive = true;
-        std::error_code ec;
+        std::vector<std::filesystem::path> inputs;
         for (int i = 3; i < argc; ++i) {
-            const std::filesystem::path p = argv[i];
-            if (p == "--recursive") continue;
-            if (std::filesystem::is_directory(p, ec)) {
-                const auto opts = std::filesystem::directory_options::skip_permission_denied;
-                if (recursive) {
-                    for (std::filesystem::recursive_directory_iterator it(p, opts, ec), end; it != end; it.increment(ec))
-                        if (!ec && it->is_regular_file(ec)) files.push_back(it->path());
-                } else {
-                    for (std::filesystem::directory_iterator it(p, opts, ec), end; it != end; it.increment(ec))
-                        if (!ec && it->is_regular_file(ec)) files.push_back(it->path());
-                }
-            } else {
-                files.push_back(p);
-            }
+            if (std::string_view(argv[i]) == "--recursive") recursive = true;
+            else inputs.emplace_back(argv[i]);
         }
-        std::sort(files.begin(), files.end());
+        const auto files = collect_files(inputs, recursive);
         std::size_t matched_files = 0;
         for (const auto& p : files) {
             auto f = FileImage::open(p, e);

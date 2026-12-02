@@ -202,10 +202,14 @@ int main(int argc, char** argv) {
             else inputs.emplace_back(argv[i]);
         }
         const auto files = collect_files(inputs, recursive);
-        std::size_t matched_files = 0;
+        std::size_t matched_files = 0, unreadable = 0;
         for (const auto& p : files) {
             auto f = FileImage::open(p, e);
-            if (!f) continue;
+            if (!f) {
+                std::cerr << p.string() << ": " << e << '\n';
+                ++unreadable;
+                continue;
+            }
             const auto an = analyze(*f);
             const auto hits = match_rules(rules, an, *f);
             matched_files += !hits.empty();
@@ -215,8 +219,10 @@ int main(int argc, char** argv) {
                 std::cout << '\n';
             }
         }
-        std::cerr << rules.size() << " rule(s), " << files.size() << " file(s), " << matched_files << " matched\n";
-        return 0;
+        std::cerr << rules.size() << " rule(s), " << files.size() << " file(s), " << matched_files << " matched, "
+                  << unreadable << " unreadable\n";
+        return unreadable ? 1 : 0;
+
     }
     if (c == "scan") {
         std::vector<std::filesystem::path> inputs;

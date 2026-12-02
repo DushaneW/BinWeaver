@@ -7,11 +7,13 @@
 #include "binweaver/binweaver.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <optional>
 #include <iostream>
 #include <random>
 #include <string>
@@ -55,6 +57,17 @@ std::filesystem::path make_synthetic(std::uint64_t mib) {
     }
     return p;
 }
+int usage() {
+    std::cerr << "usage: binweaver-bench [--repeat N] [--synthetic-mib N] <file>...\n";
+    return 2;
+}
+
+std::optional<std::uint64_t> number(std::string_view s) {
+    std::uint64_t v{};
+    const auto [p, ec] = std::from_chars(s.data(), s.data() + s.size(), v);
+    if (ec != std::errc{} || p != s.data() + s.size() || s.empty()) return std::nullopt;
+    return v;
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -62,14 +75,21 @@ int main(int argc, char** argv) {
     std::vector<std::filesystem::path> files;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
-        if (a == "--repeat" && i + 1 < argc) repeat = std::max(1, std::atoi(argv[++i]));
-        else if (a == "--synthetic-mib" && i + 1 < argc) files.push_back(make_synthetic(std::strtoull(argv[++i], nullptr, 10)));
-        else files.emplace_back(a);
+        if (a == "--repeat" && i + 1 < argc) {
+            const auto n = number(argv[++i]);
+            if (!n || *n == 0 || *n > 1000) return usage();
+            repeat = static_cast<int>(*n);
+        } else if (a == "--synthetic-mib" && i + 1 < argc) {
+            const auto n = number(argv[++i]);
+            if (!n || *n == 0 || *n > (1 << 20)) return usage();
+            files.push_back(make_synthetic(*n));
+        } else if (a.rfind("--", 0) == 0) {
+            return usage();
+        } else {
+            files.emplace_back(a);
+        }
     }
-    if (files.empty()) {
-        std::cerr << "usage: binweaver-bench [--repeat N] [--synthetic-mib N] <file>...\n";
-        return 2;
-    }
+    if (files.empty()) return usage();
     for (const auto& p : files) {
         std::string e;
         auto mapped = bw::FileImage::open(p, e, bw::FileImage::kDefaultMaxSize, bw::FileImage::Mode::MemoryMap);
@@ -99,7 +119,7 @@ int main(int argc, char** argv) {
             row("sha256 (portable, SHA-NI disabled)", median_ms(repeat, [&] { (void)bw::sha256(mapped->bytes()); }), n);
             bw::Sha256::set_hardware_enabled(prev);
         }
-        row("json report",median_ms(repeat, [&] { (void)bw::json_report(a); }), 0);
+        row("json report", median_ms(repeat, [&] { (void)bw::json_report(a); }), 0);
         std::string err;
         const auto pattern = *bw::parse_pattern("de ad be ef ca fe ba be", false, err);  // usually absent: full scan
         row("find (8-byte pattern, full scan)", median_ms(repeat, [&] { (void)bw::find_pattern(mapped->bytes(), pattern, 0); }), n);

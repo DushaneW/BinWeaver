@@ -7,12 +7,19 @@
 
 #include <algorithm>
 #include <array>
+#include <charconv>
 
 namespace bw::detail {
 namespace {
 
 constexpr double kHighEntropy = 7.2;  // bits/byte; compressed or encrypted data is typically > 7.5
 constexpr std::uint64_t kMinEntropySample = 1024;
+
+std::string two_decimals(double v) {
+    char buf[32];
+    const auto r = std::to_chars(buf, buf + sizeof buf, v, std::chars_format::fixed, 2);
+    return std::string(buf, r.ptr);
+}
 
 struct PackerName {
     const char* section;
@@ -56,7 +63,7 @@ void pe_heuristics(const FileImage& f, Analysis& a) {
                      " bytes in memory (typical target of an unpacking stub).", s.offset);
         if (exec && s.entropy && *s.entropy > kHighEntropy && s.size >= kMinEntropySample)
             diag(a, "heur.section.high_entropy_code",
-                 "Executable section '" + s.name + "' has entropy " + std::to_string(*s.entropy).substr(0, 4) +
+                 "Executable section '" + s.name + "' has entropy " + two_decimals(*s.entropy) +
                      " bits/byte (compressed or encrypted code).", s.offset);
         for (const auto& p : kPackerSections)
             if (s.name == p.section)
@@ -87,7 +94,7 @@ void pe_heuristics(const FileImage& f, Analysis& a) {
             const double e = entropy(f.bytes().subspan(static_cast<std::size_t>(r.offset), static_cast<std::size_t>(r.size)));
             if (e > 7.5)
                 diag(a, "heur.overlay.high_entropy",
-                     "Overlay of " + hex(r.size) + " bytes has entropy " + std::to_string(e).substr(0, 4) +
+                     "Overlay of " + hex(r.size) + " bytes has entropy " + two_decimals(e) +
                          " (appended compressed or encrypted data, e.g. an installer payload).", r.offset);
         }
     for (const auto& r : a.structures)
@@ -112,7 +119,7 @@ void elf_heuristics(Analysis& a) {
     for (const auto& s : a.sections)
         if ((s.flags & 4) && s.entropy && *s.entropy > kHighEntropy && s.size >= kMinEntropySample)
             diag(a, "heur.section.high_entropy_code",
-                 "Executable section '" + s.name + "' has entropy " + std::to_string(*s.entropy).substr(0, 4) +
+                 "Executable section '" + s.name + "' has entropy " + two_decimals(*s.entropy) +
                      " bits/byte (compressed or encrypted code).", s.offset);
     // The loader resolves relative and empty search path entries against the
     // current directory, so whoever controls it can supply the library.

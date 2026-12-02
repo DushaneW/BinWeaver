@@ -39,6 +39,9 @@ jobs:
       - run: |
           mkdir -p work && cp -r tests/corpus/* work/
           ./build/fuzz/binweaver-fuzz -max_total_time=300 -max_len=65536 -timeout=10 -rss_limit_mb=2048 work/pe work/elf work/misc
+      - run: |
+          mkdir -p work/rules && cp examples/rules/*.rules work/rules/
+          ./build/fuzz/binweaver-fuzz-rules -max_total_time=60 -max_len=8192 -timeout=10 work/rules
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

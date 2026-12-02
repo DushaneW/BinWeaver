@@ -22,6 +22,9 @@ target_link_libraries(binweaver-make-corpus PRIVATE binweaver_core)
 add_executable(binweaver-replay ${PROJECT_SOURCE_DIR}/fuzz/fuzz_analyze.cpp ${PROJECT_SOURCE_DIR}/fuzz/replay_main.cpp)
 target_link_libraries(binweaver-replay PRIVATE binweaver_core)
 add_test(NAME corpus-replay COMMAND binweaver-replay ${CMAKE_CURRENT_SOURCE_DIR}/corpus)
+add_executable(binweaver-replay-rules ${PROJECT_SOURCE_DIR}/fuzz/fuzz_rules.cpp ${PROJECT_SOURCE_DIR}/fuzz/replay_main.cpp)
+target_link_libraries(binweaver-replay-rules PRIVATE binweaver_core)
+add_test(NAME rules-replay COMMAND binweaver-replay-rules ${PROJECT_SOURCE_DIR}/examples/rules)
 
 # CLI smoke tests: exit codes and output shape.
 add_test(NAME cli-usage COMMAND binweaver-cli)

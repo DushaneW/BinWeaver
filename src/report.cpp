@@ -10,11 +10,43 @@
 namespace bw {
 namespace {
 
+// Length of the well-formed UTF-8 sequence starting at s[i], or 0 (RFC 3629:
+// no overlong forms, no surrogates, nothing above U+10FFFF).
+std::size_t utf8_sequence(std::string_view s, std::size_t i) {
+    const auto at = [&](std::size_t k) { return static_cast<unsigned char>(s[k]); };
+    const unsigned char c = at(i);
+    std::size_t n;
+    unsigned char lo = 0x80, hi = 0xbf;  // allowed range of the second byte
+    if (c >= 0xc2 && c <= 0xdf) n = 2;
+    else if (c >= 0xe0 && c <= 0xef) {
+        n = 3;
+        if (c == 0xe0) lo = 0xa0;
+        if (c == 0xed) hi = 0x9f;
+    } else if (c >= 0xf0 && c <= 0xf4) {
+        n = 4;
+        if (c == 0xf0) lo = 0x90;
+        if (c == 0xf4) hi = 0x8f;
+    } else return 0;
+    if (s.size() - i < n || at(i + 1) < lo || at(i + 1) > hi) return 0;
+    for (std::size_t k = 2; k < n; ++k)
+        if ((at(i + k) & 0xc0) != 0x80) return 0;
+    return n;
+}
+
+// Quoted JSON string. Bytes that are not well-formed UTF-8 become U+FFFD so
+// the document stays valid whatever the file contains.
 void append_escaped(std::string& o, std::string_view s) {
     o += '"';
-    for (char ch : s) {
-        const auto c = static_cast<unsigned char>(ch);
-        if (c == '"') o += "\\\"";
+    for (std::size_t i = 0; i < s.size(); ++i) {
+        const auto c = static_cast<unsigned char>(s[i]);
+        if (c >= 0x80) {
+            if (const auto n = utf8_sequence(s, i)) {
+                o.append(s.substr(i, n));
+                i += n - 1;
+            } else {
+                o += "\xef\xbf\xbd";
+            }
+        } else if (c == '"') o += "\\\"";
         else if (c == '\\') o += "\\\\";
         else if (c == '\n') o += "\\n";
         else if (c == '\r') o += "\\r";

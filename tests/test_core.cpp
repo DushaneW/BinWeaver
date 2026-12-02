@@ -520,3 +520,21 @@ TEST_CASE("core.markdown_report_escapes") {
     CHECK(md.find(R"(| `a\x7cb\x60c` |)") != std::string::npos);
     CHECK(md.find("a|b") == std::string::npos);
 }
+
+TEST_CASE("core.json_utf8") {
+    auto path_in_json = [](std::string path) {
+        Analysis a;
+        a.path = std::move(path);
+        const auto j = json_report(a);
+        const auto at = j.find("\"path\": \"") + 9;
+        return j.substr(at, j.find('"', at) - at);
+    };
+    const std::string replacement = "\xef\xbf\xbd";
+    CHECK_EQ(path_in_json("caf\xc3\xa9"), std::string("caf\xc3\xa9"));            // valid 2-byte sequence kept
+    CHECK_EQ(path_in_json("\xe2\x82\xac"), std::string("\xe2\x82\xac"));          // valid 3-byte sequence kept
+    CHECK_EQ(path_in_json("\xf0\x9f\x98\x80"), std::string("\xf0\x9f\x98\x80"));  // valid 4-byte sequence kept
+    CHECK_EQ(path_in_json("a\xff" "b"), "a" + replacement + "b");                 // never valid
+    CHECK_EQ(path_in_json("\xc0\xaf"), replacement + replacement);                // overlong '/'
+    CHECK_EQ(path_in_json("\xed\xa0\x80"), replacement + replacement + replacement);  // surrogate
+    CHECK_EQ(path_in_json("\xe2\x82"), replacement + replacement);                // truncated
+}

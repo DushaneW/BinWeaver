@@ -103,23 +103,37 @@ std::string dynamic_tag_name(std::int64_t t) {
     return it != names.end() ? std::string("DT_") + it->second : "DT " + hex(static_cast<std::uint64_t>(t));
 }
 
+using RelocationNames = std::map<std::uint32_t, const char*>;
+
+const RelocationNames kRelocX86_64 = {
+    {0, "NONE"}, {1, "64"}, {2, "PC32"}, {3, "GOT32"}, {4, "PLT32"}, {5, "COPY"}, {6, "GLOB_DAT"},
+    {7, "JUMP_SLOT"}, {8, "RELATIVE"}, {9, "GOTPCREL"}, {10, "32"}, {11, "32S"}, {16, "DTPMOD64"},
+    {17, "DTPOFF64"}, {18, "TPOFF64"}, {37, "IRELATIVE"}, {41, "GOTPCRELX"}, {42, "REX_GOTPCRELX"}};
+const RelocationNames kReloc386 = {
+    {0, "NONE"}, {1, "32"}, {2, "PC32"}, {3, "GOT32"}, {4, "PLT32"}, {5, "COPY"}, {6, "GLOB_DAT"},
+    {7, "JMP_SLOT"}, {8, "RELATIVE"}, {14, "TLS_TPOFF"}, {35, "TLS_DTPMOD32"}, {36, "TLS_DTPOFF32"},
+    {42, "IRELATIVE"}};
+const RelocationNames kRelocAArch64 = {
+    {0, "NONE"}, {257, "ABS64"}, {1024, "COPY"}, {1025, "GLOB_DAT"}, {1026, "JUMP_SLOT"}, {1027, "RELATIVE"},
+    {1028, "TLS_DTPMOD"}, {1029, "TLS_DTPREL"}, {1030, "TLS_TPREL"}, {1031, "TLSDESC"}, {1032, "IRELATIVE"}};
+
+struct RelocationTable {
+    std::uint16_t machine;
+    const char* prefix;
+    const RelocationNames* names;
+};
+const RelocationTable kRelocationTables[] = {
+    {62, "R_X86_64_", &kRelocX86_64},
+    {3, "R_386_", &kReloc386},
+    {183, "R_AARCH64_", &kRelocAArch64},
+};
+
 std::string relocation_type_name(std::uint16_t machine, std::uint32_t type) {
-    static const std::map<std::uint32_t, const char*> x86_64 = {
-        {0, "NONE"}, {1, "64"}, {2, "PC32"}, {3, "GOT32"}, {4, "PLT32"}, {5, "COPY"}, {6, "GLOB_DAT"},
-        {7, "JUMP_SLOT"}, {8, "RELATIVE"}, {9, "GOTPCREL"}, {10, "32"}, {11, "32S"}, {16, "DTPMOD64"},
-        {17, "DTPOFF64"}, {18, "TPOFF64"}, {37, "IRELATIVE"}, {41, "GOTPCRELX"}, {42, "REX_GOTPCRELX"}};
-    static const std::map<std::uint32_t, const char*> i386 = {
-        {0, "NONE"}, {1, "32"}, {2, "PC32"}, {3, "GOT32"}, {4, "PLT32"}, {5, "COPY"}, {6, "GLOB_DAT"},
-        {7, "JMP_SLOT"}, {8, "RELATIVE"}, {14, "TLS_TPOFF"}, {35, "TLS_DTPMOD32"}, {36, "TLS_DTPOFF32"},
-        {42, "IRELATIVE"}};
-    static const std::map<std::uint32_t, const char*> aarch64 = {
-        {0, "NONE"}, {257, "ABS64"}, {1024, "COPY"}, {1025, "GLOB_DAT"}, {1026, "JUMP_SLOT"}, {1027, "RELATIVE"},
-        {1028, "TLS_DTPMOD"}, {1029, "TLS_DTPREL"}, {1030, "TLS_TPREL"}, {1031, "TLSDESC"}, {1032, "IRELATIVE"}};
-    const std::map<std::uint32_t, const char*>* table = machine == 62 ? &x86_64 : machine == 3 ? &i386
-                                                       : machine == 183 ? &aarch64 : nullptr;
-    const char* prefix = machine == 62 ? "R_X86_64_" : machine == 3 ? "R_386_" : "R_AARCH64_";
-    if (table)
-        if (auto it = table->find(type); it != table->end()) return std::string(prefix) + it->second;
+    for (const auto& t : kRelocationTables) {
+        if (t.machine != machine) continue;
+        if (auto it = t.names->find(type); it != t.names->end()) return std::string(t.prefix) + it->second;
+        break;
+    }
     return "type " + std::to_string(type);
 }
 

@@ -60,6 +60,15 @@ int main(int argc, char** argv) {
             ok &= report("Non-executable stack", property_is(a, "Stack", "non-executable"), "(PT_GNU_STACK)");
             ok &= report("RELRO", a.property("RELRO") != nullptr, "(PT_GNU_RELRO)");
             report("BIND_NOW (full RELRO)", a.property("BIND_NOW") != nullptr, "(informational)");
+            if (a.architecture == "x86-64" || a.architecture == "x86") {
+                const auto* f = a.property("x86 features (GNU property)");
+                report("CET IBT", f && f->find("IBT") != std::string::npos, "(informational, GNU property)");
+                report("CET shadow stack", f && f->find("SHSTK") != std::string::npos, "(informational, GNU property)");
+            } else if (a.architecture == "AArch64") {
+                const auto* f = a.property("AArch64 features (GNU property)");
+                report("BTI", f && f->find("BTI") != std::string::npos, "(informational, GNU property)");
+                report("Pointer authentication", f && f->find("PAC") != std::string::npos, "(informational, GNU property)");
+            }
             report("Stack protector", imports_symbol(a, [](std::string_view n) { return n == "__stack_chk_fail"; }),
                    "(informational, __stack_chk_fail)");
             report("FORTIFY_SOURCE", imports_symbol(a, [](std::string_view n) {

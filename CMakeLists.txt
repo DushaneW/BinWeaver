@@ -52,7 +52,9 @@ add_library(binweaver_core
   src/pe.cpp
   src/report.cpp
   src/rules.cpp)
-target_include_directories(binweaver_core PUBLIC include)
+configure_file(include/binweaver/version.hpp.in ${PROJECT_BINARY_DIR}/include/binweaver/version.hpp @ONLY)
+target_include_directories(binweaver_core PUBLIC include ${PROJECT_BINARY_DIR}/include)
+
 binweaver_warnings(binweaver_core)
 
 add_executable(binweaver-cli src/cli.cpp)

@@ -1,4 +1,5 @@
 #include "binweaver/binweaver.hpp"
+#include "binweaver/version.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -28,6 +29,8 @@ constexpr const char* kUsage =
     "  binweaver-cli match <rules> <file-or-dir>... [--recursive]  run a rule file (docs/RULES.md)\n"
     "  binweaver-cli scan <dir-or-file>... [--recursive] [--csv <out.csv>] [--jobs <n>]\n"
     "  binweaver-cli diagnostics                   list stable diagnostic codes\n"
+    "  binweaver-cli --version\n"
+
     "Numbers accept decimal or 0x-prefixed hex. Patterns are hex bytes with ?? wildcards.\n"
     "Exit status: 0 success, 1 failure or structural errors (inspect), 2 usage error.\n";
 
@@ -175,6 +178,12 @@ int main(int argc, char** argv) {
     if (argc < 2) return usage();
     const std::string c = argv[1];
     std::string e;
+
+    if (c == "--version" || c == "version") {
+        std::cout << "binweaver-cli " << kVersion << '\n';
+        return 0;
+    }
+
 
     if (c == "diagnostics") {
         for (const auto& d : diagnostic_catalog())

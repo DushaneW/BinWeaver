@@ -1,0 +1,9 @@
+#pragma once
+
+#define BINWEAVER_VERSION_MAJOR @PROJECT_VERSION_MAJOR@
+#define BINWEAVER_VERSION_MINOR @PROJECT_VERSION_MINOR@
+#define BINWEAVER_VERSION_PATCH @PROJECT_VERSION_PATCH@
+
+namespace bw {
+inline constexpr const char* kVersion = "@PROJECT_VERSION@";
+} // namespace bw

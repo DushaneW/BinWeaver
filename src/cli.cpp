@@ -505,6 +505,51 @@ int run_scan(int argc, char** argv) {
     return inputs.empty() ? usage() : scan(inputs, recursive, csv_path, jsonl_path, jobs);
 }
 
+// Writes a section, segment, resource, the overlay or a raw range to a file.
+int run_extract(const bw::FileImage& file, int argc, char** argv) {
+    using namespace bw;
+    if (argc < 5) return usage();
+    const auto an = analyze(file);
+    const std::string what = argv[3];
+    std::optional<ByteRange> r;
+    auto index_of = [&](std::size_t prefix) { return parse_number(std::string_view(what).substr(prefix)); };
+    if (what.rfind("section:", 0) == 0) {
+        for (const auto& s : an.sections)
+            if (s.name == what.substr(8) && s.file_range_valid && s.size) { r = ByteRange{s.offset, s.size}; break; }
+    } else if (what.rfind("segment:", 0) == 0) {
+        if (auto i = index_of(8); i && *i < an.segments.size() && an.segments[*i].file_range_valid)
+            r = ByteRange{an.segments[*i].offset, an.segments[*i].size};
+    } else if (what.rfind("resource:", 0) == 0) {
+        if (auto i = index_of(9); i && *i < an.resources.size() && an.resources[*i].offset)
+            r = ByteRange{*an.resources[*i].offset, an.resources[*i].size};
+    } else if (what == "overlay") {
+        for (const auto& s : an.structures)
+            if (s.kind == "overlay") r = ByteRange{s.offset, s.size};
+    } else if (what.rfind("range:", 0) == 0) {
+        const auto colon = what.find(':', 6);
+        if (colon != std::string::npos) {
+            auto off = parse_number(std::string_view(what).substr(6, colon - 6));
+            auto len = parse_number(std::string_view(what).substr(colon + 1));
+            if (off && len) r = ByteRange{*off, *len};
+        }
+    } else {
+        return usage();
+    }
+    if (!r || !file.contains(r->offset, r->size)) {
+        std::cerr << "nothing to extract for '" << what << "' (missing, not file-backed or outside the file)\n";
+        return 1;
+    }
+    if (same_file(argv[2], argv[4])) return refuse_overwrite(argv[4]);
+    std::ofstream out(argv[4], std::ios::binary);
+    out.write(reinterpret_cast<const char*>(file.bytes().data() + r->offset), static_cast<std::streamsize>(r->size));
+    if (!out) {
+        std::cerr << "cannot write " << argv[4] << '\n';
+        return 1;
+    }
+    std::cout << "wrote " << r->size << " bytes from [" << hex(r->offset) << ", +" << hex(r->size) << ")\n";
+    return 0;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -663,48 +708,7 @@ int main(int argc, char** argv) {
                       << std::right << fld.text << '\n';
         return 0;
     }
-    if (c == "extract") {
-        if (argc < 5) return usage();
-        const auto an = analyze(*a);
-        const std::string what = argv[3];
-        std::optional<ByteRange> r;
-        auto index_of = [&](std::size_t prefix) { return parse_number(std::string_view(what).substr(prefix)); };
-        if (what.rfind("section:", 0) == 0) {
-            for (const auto& s : an.sections)
-                if (s.name == what.substr(8) && s.file_range_valid && s.size) { r = ByteRange{s.offset, s.size}; break; }
-        } else if (what.rfind("segment:", 0) == 0) {
-            if (auto i = index_of(8); i && *i < an.segments.size() && an.segments[*i].file_range_valid)
-                r = ByteRange{an.segments[*i].offset, an.segments[*i].size};
-        } else if (what.rfind("resource:", 0) == 0) {
-            if (auto i = index_of(9); i && *i < an.resources.size() && an.resources[*i].offset)
-                r = ByteRange{*an.resources[*i].offset, an.resources[*i].size};
-        } else if (what == "overlay") {
-            for (const auto& s : an.structures)
-                if (s.kind == "overlay") r = ByteRange{s.offset, s.size};
-        } else if (what.rfind("range:", 0) == 0) {
-            const auto colon = what.find(':', 6);
-            if (colon != std::string::npos) {
-                auto off = parse_number(std::string_view(what).substr(6, colon - 6));
-                auto len = parse_number(std::string_view(what).substr(colon + 1));
-                if (off && len) r = ByteRange{*off, *len};
-            }
-        } else {
-            return usage();
-        }
-        if (!r || !a->contains(r->offset, r->size)) {
-            std::cerr << "nothing to extract for '" << what << "' (missing, not file-backed or outside the file)\n";
-            return 1;
-        }
-        if (same_file(argv[2], argv[4])) return refuse_overwrite(argv[4]);
-        std::ofstream out(argv[4], std::ios::binary);
-        out.write(reinterpret_cast<const char*>(a->bytes().data() + r->offset), static_cast<std::streamsize>(r->size));
-        if (!out) {
-            std::cerr << "cannot write " << argv[4] << '\n';
-            return 1;
-        }
-        std::cout << "wrote " << r->size << " bytes from [" << hex(r->offset) << ", +" << hex(r->size) << ")\n";
-        return 0;
-    }
+    if (c == "extract") return run_extract(*a, argc, argv);
     if (c == "strings") {
         StringOptions o;
         if (auto m = flag_value(argc, argv, 3, "--min")) {

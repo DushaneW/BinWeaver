@@ -58,6 +58,29 @@ std::optional<std::string_view> flag_value(int argc, char** argv, int from, std:
     return std::nullopt;
 }
 
+struct Flag {
+    std::string_view name;
+    bool takes_value;
+};
+
+// First argument from `from` on that looks like an option but is not one the
+// command accepts. Values of accepted options are skipped.
+std::optional<std::string_view> unknown_flag(int argc, char** argv, int from, const std::vector<Flag>& allowed) {
+    for (int i = from; i < argc; ++i) {
+        const std::string_view arg = argv[i];
+        if (arg.size() < 2 || arg.substr(0, 2) != "--") continue;
+        const auto it = std::find_if(allowed.begin(), allowed.end(), [&](const Flag& f) { return f.name == arg; });
+        if (it == allowed.end()) return arg;
+        if (it->takes_value) ++i;
+    }
+    return std::nullopt;
+}
+
+int bad_option(std::string_view flag) {
+    std::cerr << "unknown option " << flag << " (see --help)\n";
+    return 2;
+}
+
 std::string csv(std::string_view v) {
     std::string out = "\"";
     for (char ch : v) {
@@ -258,6 +281,8 @@ int main(int argc, char** argv) {
     }
 
     if (c == "inspect") {
+        if (auto bad = unknown_flag(argc, argv, 3, {{"--json", false}, {"--html", false}, {"--no-mmap", false}}))
+            return bad_option(*bad);
         const auto mode = has_flag(argc, argv, 3, "--no-mmap") ? FileImage::Mode::Read : FileImage::Mode::Auto;
         auto f = FileImage::open(argv[2], e, FileImage::kDefaultMaxSize, mode);
         Analysis a = f ? analyze(*f) : analyze(argv[2]);
@@ -265,8 +290,26 @@ int main(int argc, char** argv) {
         return a.has_errors() ? 1 : 0;
     }
 
+    const std::pair<std::string_view, std::vector<Flag>> command_flags[] = {
+        {"hash", {}},
+        {"entropy", {{"--window", true}}},
+        {"compare", {{"--json", false}, {"--all", false}}},
+        {"locate", {}},
+        {"map", {}},
+        {"icon", {{"--index", true}}},
+        {"fields", {}},
+        {"extract", {}},
+        {"strings", {{"--min", true}, {"--max", true}, {"--ascii", false}, {"--utf16", false}}},
+        {"find", {{"--text", false}, {"--max", true}}},
+    };
+    const auto known = std::find_if(std::begin(command_flags), std::end(command_flags),
+                                    [&](const auto& cf) { return cf.first == c; });
+    if (known == std::end(command_flags)) return usage();
+    if (auto bad = unknown_flag(argc, argv, 3, known->second)) return bad_option(*bad);
+
     auto a = FileImage::open(argv[2], e);
     if (!a) {
+
         std::cerr << argv[2] << ": " << e << '\n';
         return 1;
     }

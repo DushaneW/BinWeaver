@@ -24,6 +24,15 @@ jobs:
       - run: cmake --build build --parallel
       - run: ctest --test-dir build --output-on-failure
 
+  macos:
+    name: macOS AppleClang
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBINWEAVER_BUILD_BENCH=ON
+      - run: cmake --build build --parallel
+      - run: ctest --test-dir build --output-on-failure
+
   linux-sanitizers:
     name: Linux clang ASan+UBSan
     runs-on: ubuntu-24.04

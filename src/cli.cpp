@@ -443,6 +443,25 @@ int run_info(int argc, char** argv) {
     return status;
 }
 
+// Prints one report; exit status 1 when the file has structural errors.
+int run_inspect(int argc, char** argv) {
+    using namespace bw;
+    std::string e;
+    if (auto bad = unknown_flag(argc, argv, 3,
+                                {{"--json", false}, {"--html", false}, {"--sarif", false}, {"--markdown", false},
+                                 {"--no-mmap", false}}))
+        return bad_option(*bad);
+    const auto mode = has_flag(argc, argv, 3, "--no-mmap") ? FileImage::Mode::Read : FileImage::Mode::Auto;
+    auto f = FileImage::open(argv[2], e, FileImage::kDefaultMaxSize, mode);
+    Analysis a = f ? analyze(*f) : analyze(argv[2]);
+    if (has_flag(argc, argv, 3, "--json")) std::cout << json_report(a);
+    else if (has_flag(argc, argv, 3, "--html")) std::cout << html_report(a);
+    else if (has_flag(argc, argv, 3, "--sarif")) std::cout << sarif_report(a);
+    else if (has_flag(argc, argv, 3, "--markdown")) std::cout << markdown_report(a);
+    else std::cout << text_report(a);
+    return a.has_errors() ? 1 : 0;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -503,21 +522,7 @@ int main(int argc, char** argv) {
     }
 
     if (c == "info") return run_info(argc, argv);
-    if (c == "inspect") {
-        if (auto bad = unknown_flag(argc, argv, 3,
-                                    {{"--json", false}, {"--html", false}, {"--sarif", false}, {"--markdown", false},
-                                     {"--no-mmap", false}}))
-            return bad_option(*bad);
-        const auto mode = has_flag(argc, argv, 3, "--no-mmap") ? FileImage::Mode::Read : FileImage::Mode::Auto;
-        auto f = FileImage::open(argv[2], e, FileImage::kDefaultMaxSize, mode);
-        Analysis a = f ? analyze(*f) : analyze(argv[2]);
-        if (has_flag(argc, argv, 3, "--json")) std::cout << json_report(a);
-        else if (has_flag(argc, argv, 3, "--html")) std::cout << html_report(a);
-        else if (has_flag(argc, argv, 3, "--sarif")) std::cout << sarif_report(a);
-        else if (has_flag(argc, argv, 3, "--markdown")) std::cout << markdown_report(a);
-        else std::cout << text_report(a);
-        return a.has_errors() ? 1 : 0;
-    }
+    if (c == "inspect") return run_inspect(argc, argv);
 
     const std::pair<std::string_view, std::vector<Flag>> command_flags[] = {
         {"hash", {{"--all", false}}},

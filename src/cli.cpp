@@ -462,6 +462,27 @@ int run_inspect(int argc, char** argv) {
     return a.has_errors() ? 1 : 0;
 }
 
+// The diagnostic catalog as aligned text or a JSON array.
+int run_diagnostics(int argc, char** argv) {
+    using namespace bw;
+    if (auto bad = unknown_flag(argc, argv, 2, {{"--json", false}})) return bad_option(*bad);
+    if (has_flag(argc, argv, 2, "--json")) {
+        std::cout << "[\n";
+        const auto& catalog = diagnostic_catalog();
+        for (std::size_t i = 0; i < catalog.size(); ++i) {
+            const auto& d = catalog[i];
+            std::cout << "  {\"code\": " << json_quote(d.code) << ", \"severity\": " << json_quote(severity_name(d.severity))
+                      << ", \"summary\": " << json_quote(d.summary) << ", \"retired\": " << (d.retired ? "true" : "false")
+                      << (i + 1 < catalog.size() ? "},\n" : "}\n");
+        }
+        std::cout << "]\n";
+        return 0;
+    }
+    for (const auto& d : diagnostic_catalog())
+        std::cout << std::left << std::setw(8) << severity_name(d.severity) << std::setw(36) << d.code << d.summary << '\n';
+    return 0;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -480,24 +501,7 @@ int main(int argc, char** argv) {
         return 0;
     }
 
-    if (c == "diagnostics") {
-        if (auto bad = unknown_flag(argc, argv, 2, {{"--json", false}})) return bad_option(*bad);
-        if (has_flag(argc, argv, 2, "--json")) {
-            std::cout << "[\n";
-            const auto& catalog = diagnostic_catalog();
-            for (std::size_t i = 0; i < catalog.size(); ++i) {
-                const auto& d = catalog[i];
-                std::cout << "  {\"code\": " << json_quote(d.code) << ", \"severity\": " << json_quote(severity_name(d.severity))
-                          << ", \"summary\": " << json_quote(d.summary) << ", \"retired\": " << (d.retired ? "true" : "false")
-                          << (i + 1 < catalog.size() ? "},\n" : "}\n");
-            }
-            std::cout << "]\n";
-            return 0;
-        }
-        for (const auto& d : diagnostic_catalog())
-            std::cout << std::left << std::setw(8) << severity_name(d.severity) << std::setw(36) << d.code << d.summary << '\n';
-        return 0;
-    }
+    if (c == "diagnostics") return run_diagnostics(argc, argv);
     if (argc < 3) return usage();
 
     if (c == "match") return run_match(argc, argv);

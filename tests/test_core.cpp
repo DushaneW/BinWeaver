@@ -483,3 +483,20 @@ TEST_CASE("core.strings.matches_reference") {
         if (want.size() > 7) CHECK(cut.truncated);
     }
 }
+
+TEST_CASE("core.other_formats") {
+    auto detected = [](std::vector<std::uint8_t> b) {
+        b.resize(64);
+        const auto a = analyze(FileImage::from_bytes(std::move(b)));
+        const auto* p = a.property("Detected format");
+        return p ? *p : std::string();
+    };
+    CHECK_EQ(detected({0xcf, 0xfa, 0xed, 0xfe}), std::string("Mach-O 64-bit"));
+    CHECK_EQ(detected({0xca, 0xfe, 0xba, 0xbe, 0, 0, 0, 2}), std::string("Mach-O universal binary"));
+    CHECK_EQ(detected({0xca, 0xfe, 0xba, 0xbe, 0, 0, 0, 61}), std::string("Java class file"));
+    CHECK_EQ(detected({0, 'a', 's', 'm', 1, 0, 0, 0}), std::string("WebAssembly module"));
+    CHECK_EQ(detected({'P', 'K', 3, 4}).rfind("ZIP archive", 0), 0u);
+    CHECK_EQ(detected({0x1f, 0x8b, 8}), std::string("gzip data"));
+    CHECK_EQ(detected({'h', 'e', 'l', 'l', 'o'}), std::string());
+    CHECK_EQ(detected({}), std::string());
+}

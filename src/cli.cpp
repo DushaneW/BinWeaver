@@ -412,6 +412,37 @@ int run_match(int argc, char** argv) {
     return unreadable ? 1 : 0;
 }
 
+// One summary line per file; exit status 1 if any file has errors.
+int run_info(int argc, char** argv) {
+    using namespace bw;
+    if (auto bad = unknown_flag(argc, argv, 2, {})) return bad_option(*bad);
+    int status = 0;
+    for (int i = 2; i < argc; ++i) {
+        const auto an = analyze(std::filesystem::path(argv[i]));
+        std::size_t errors = 0, warnings = 0;
+        for (const auto& d : an.diagnostics) {
+            errors += d.severity == Severity::Error;
+            warnings += d.severity == Severity::Warning;
+        }
+        std::cout << argv[i] << ": ";
+        if (!an.diagnostics.empty() && an.diagnostics[0].code == "file.open") {
+            std::cout << an.diagnostics[0].message << '\n';
+            status = 1;
+            continue;
+        }
+        if (an.format == Format::Unknown) {
+            const auto* other = an.property("Detected format");
+            std::cout << (other ? *other + " (not parsed)" : std::string("unknown format"));
+        } else {
+            std::cout << format_name(an.format) << ' ' << an.architecture << ' ' << an.file_type << ", "
+                      << an.sections.size() << " sections";
+        }
+        std::cout << ", " << an.file_size << " bytes, " << errors << " errors, " << warnings << " warnings\n";
+        if (errors) status = 1;
+    }
+    return status;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -471,34 +502,7 @@ int main(int argc, char** argv) {
         return inputs.empty() ? usage() : scan(inputs, recursive, csv_path, jsonl_path, jobs);
     }
 
-    if (c == "info") {
-        if (auto bad = unknown_flag(argc, argv, 2, {})) return bad_option(*bad);
-        int status = 0;
-        for (int i = 2; i < argc; ++i) {
-            const auto an = analyze(std::filesystem::path(argv[i]));
-            std::size_t errors = 0, warnings = 0;
-            for (const auto& d : an.diagnostics) {
-                errors += d.severity == Severity::Error;
-                warnings += d.severity == Severity::Warning;
-            }
-            std::cout << argv[i] << ": ";
-            if (!an.diagnostics.empty() && an.diagnostics[0].code == "file.open") {
-                std::cout << an.diagnostics[0].message << '\n';
-                status = 1;
-                continue;
-            }
-            if (an.format == Format::Unknown) {
-                const auto* other = an.property("Detected format");
-                std::cout << (other ? *other + " (not parsed)" : std::string("unknown format"));
-            } else {
-                std::cout << format_name(an.format) << ' ' << an.architecture << ' ' << an.file_type << ", "
-                          << an.sections.size() << " sections";
-            }
-            std::cout << ", " << an.file_size << " bytes, " << errors << " errors, " << warnings << " warnings\n";
-            if (errors) status = 1;
-        }
-        return status;
-    }
+    if (c == "info") return run_info(argc, argv);
     if (c == "inspect") {
         if (auto bad = unknown_flag(argc, argv, 3,
                                     {{"--json", false}, {"--html", false}, {"--sarif", false}, {"--markdown", false},

@@ -436,3 +436,11 @@ TEST_CASE("elf.dynamic.flags_1_names") {
     REQUIRE(it != a.dynamic.end());
     CHECK_EQ(it->text, std::string("NOW NODIRECT SINGLETON PIE"));
 }
+
+TEST_CASE("elf.dynamic.tag_names") {
+    elf::Layout L;
+    auto b = elf::build({}, &L);
+    put(b, L.dynamic + 9 * 16, 0x6ffffefc, 8);  // DT_FLAGS_1 slot -> DT_AUDIT
+    const auto a = run(b);
+    CHECK(std::any_of(a.dynamic.begin(), a.dynamic.end(), [](const DynamicEntry& d) { return d.tag_name == "DT_AUDIT"; }));
+}

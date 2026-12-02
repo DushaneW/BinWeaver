@@ -129,6 +129,9 @@ const RelocationNames kRelocPPC64 = {
 const RelocationNames kRelocPPC = {
     {0, "NONE"}, {1, "ADDR32"}, {19, "COPY"}, {20, "GLOB_DAT"}, {21, "JMP_SLOT"}, {22, "RELATIVE"},
     {68, "DTPMOD32"}, {73, "TPREL32"}, {78, "DTPREL32"}, {248, "IRELATIVE"}};
+const RelocationNames kRelocS390 = {
+    {0, "NONE"}, {4, "32"}, {9, "COPY"}, {10, "GLOB_DAT"}, {11, "JMP_SLOT"}, {12, "RELATIVE"}, {22, "64"},
+    {54, "TLS_DTPMOD"}, {55, "TLS_DTPOFF"}, {56, "TLS_TPOFF"}, {61, "IRELATIVE"}};
 
 struct RelocationTable {
     std::uint16_t machine;
@@ -143,6 +146,7 @@ const RelocationTable kRelocationTables[] = {
     {243, "R_RISCV_", &kRelocRiscV},
     {21, "R_PPC64_", &kRelocPPC64},
     {20, "R_PPC_", &kRelocPPC},
+    {22, "R_390_", &kRelocS390},
 };
 
 std::string relocation_type_name(std::uint16_t machine, std::uint32_t type) {

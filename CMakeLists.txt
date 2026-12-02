@@ -21,6 +21,8 @@ endif()
 function(binweaver_warnings target)
   if(MSVC)
     target_compile_options(${target} PRIVATE /W4 /permissive- /utf-8)
+    # getenv/fopen are fine here; the _s variants are not portable.
+    target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
     if(BINWEAVER_WERROR)
       target_compile_options(${target} PRIVATE /WX)
     endif()

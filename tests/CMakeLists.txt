@@ -82,6 +82,8 @@ set_tests_properties(cli-list-debug PROPERTIES PASS_REGULAR_EXPRESSION "CodeView
 add_test(NAME cli-fields-csv COMMAND binweaver-cli fields ${CMAKE_CURRENT_SOURCE_DIR}/corpus/pe/clean-pe32plus.dll --csv)
 set_tests_properties(cli-fields-csv PROPERTIES PASS_REGULAR_EXPRESSION
                      "^\"offset\",\"size\",\"structure\",\"field\",\"value\",\"text\"\n\"0x0\",\"2\",\"IMAGE_DOS_HEADER\",\"e_magic\"")
+add_test(NAME cli-scan-missing COMMAND binweaver-cli scan ${CMAKE_CURRENT_SOURCE_DIR}/corpus/does-not-exist)
+set_tests_properties(cli-scan-missing PROPERTIES PASS_REGULAR_EXPRESSION "does-not-exist: not found")
 add_test(NAME cli-help COMMAND binweaver-cli --help)
 set_tests_properties(cli-help PROPERTIES PASS_REGULAR_EXPRESSION "^Usage:")
 add_test(NAME cli-version COMMAND binweaver-cli --version)

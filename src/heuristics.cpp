@@ -13,6 +13,8 @@ namespace bw::detail {
 namespace {
 
 constexpr double kHighEntropy = 7.2;  // bits/byte; compressed or encrypted data is typically > 7.5
+// Overlays are often already-compressed archives, so they need a higher bar.
+constexpr double kHighEntropyOverlay = 7.5;
 constexpr std::uint64_t kMinEntropySample = 1024;
 
 std::string two_decimals(double v) {
@@ -50,6 +52,13 @@ std::span<const std::uint8_t> file_range(const FileImage& f, std::uint64_t offse
     return f.bytes().subspan(static_cast<std::size_t>(offset), static_cast<std::size_t>(size));
 }
 
+void check_code_entropy(Analysis& a, const Section& s) {
+    if (s.entropy && *s.entropy > kHighEntropy && s.size >= kMinEntropySample)
+        diag(a, "heur.section.high_entropy_code",
+             "Executable section '" + s.name + "' has entropy " + two_decimals(*s.entropy) +
+                 " bits/byte (compressed or encrypted code).", s.offset);
+}
+
 void pe_heuristics(const FileImage& f, Analysis& a) {
     constexpr std::uint64_t kExec = 0x20000000, kWrite = 0x80000000;
     for (const auto& s : a.sections) {
@@ -61,10 +70,7 @@ void pe_heuristics(const FileImage& f, Analysis& a) {
             diag(a, "heur.section.virtual_only_code",
                  "Executable section '" + s.name + "' has no file data but " + hex(s.virtual_size) +
                      " bytes in memory (typical target of an unpacking stub).", s.offset);
-        if (exec && s.entropy && *s.entropy > kHighEntropy && s.size >= kMinEntropySample)
-            diag(a, "heur.section.high_entropy_code",
-                 "Executable section '" + s.name + "' has entropy " + two_decimals(*s.entropy) +
-                     " bits/byte (compressed or encrypted code).", s.offset);
+        if (exec) check_code_entropy(a, s);
         for (const auto& p : kPackerSections)
             if (s.name == p.section)
                 diag(a, "heur.section.packer_name",
@@ -92,7 +98,7 @@ void pe_heuristics(const FileImage& f, Analysis& a) {
     for (const auto& r : a.structures)
         if (r.kind == "overlay" && r.size >= 4096 && f.contains(r.offset, r.size)) {
             const double e = entropy(f.bytes().subspan(static_cast<std::size_t>(r.offset), static_cast<std::size_t>(r.size)));
-            if (e > 7.5)
+            if (e > kHighEntropyOverlay)
                 diag(a, "heur.overlay.high_entropy",
                      "Overlay of " + hex(r.size) + " bytes has entropy " + two_decimals(e) +
                          " (appended compressed or encrypted data, e.g. an installer payload).", r.offset);
@@ -117,10 +123,7 @@ void elf_heuristics(Analysis& a) {
         if (s.kind == "PT_LOAD" && (s.flags & 1) && (s.flags & 2))
             diag(a, "heur.segment.writable_executable", s.name + " is mapped writable and executable.", s.offset);
     for (const auto& s : a.sections)
-        if ((s.flags & 4) && s.entropy && *s.entropy > kHighEntropy && s.size >= kMinEntropySample)
-            diag(a, "heur.section.high_entropy_code",
-                 "Executable section '" + s.name + "' has entropy " + two_decimals(*s.entropy) +
-                     " bits/byte (compressed or encrypted code).", s.offset);
+        if (s.flags & 4) check_code_entropy(a, s);  // SHF_EXECINSTR
     // The loader resolves relative and empty search path entries against the
     // current directory, so whoever controls it can supply the library.
     for (const char* key : {"RPATH", "RUNPATH"}) {

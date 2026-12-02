@@ -184,9 +184,6 @@ std::string sha256(std::span<const std::uint8_t> in) {
     return h.hex_digest();
 }
 
-} // namespace bw
-
-namespace bw {
 
 // MD5 (RFC 1321). Only used for interoperable fingerprints such as imphash;
 // it is not a security primitive.
@@ -245,9 +242,6 @@ std::string md5(std::span<const std::uint8_t> in) {
     return out;
 }
 
-} // namespace bw
-
-namespace bw {
 
 // SHA-1 (FIPS 180-4). Needed to check Authenticode digests made with SHA-1;
 // not used for anything security-relevant on its own.

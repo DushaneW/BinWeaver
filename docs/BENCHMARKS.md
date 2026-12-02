@@ -40,7 +40,7 @@ cache, `--repeat 3`.
 |---|---:|
 | analyze (full) | 5.95 ms |
 | analyze (no section entropy or checksum) | 4.50 ms |
-| JSON report | 16.75 ms |
+| JSON report | 2.86 ms |
 | structural diff, identical inputs | 5.36 ms |
 
 For an unrecognised file `analyze` is dominated by SHA-256, so its time

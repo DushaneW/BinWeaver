@@ -1,14 +1,15 @@
 #include "binweaver/binweaver.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <iomanip>
 #include <sstream>
 
 namespace bw {
 namespace {
 
-std::string esc(std::string_view s) {
-    std::string o = "\"";
+void append_escaped(std::string& o, std::string_view s) {
+    o += '"';
     for (char ch : s) {
         const auto c = static_cast<unsigned char>(ch);
         if (c == '"') o += "\\\"";
@@ -23,26 +24,31 @@ std::string esc(std::string_view s) {
             o += h[c & 15];
         } else o += static_cast<char>(c);
     }
-    return o + "\"";
+    o += '"';
 }
 
 // Minimal streaming JSON writer: tracks whether a separator is needed.
 class Json {
 public:
-    explicit Json(std::ostringstream& o) : o_(o) {}
     Json& key(std::string_view k) {
         sep();
-        o_ << esc(k) << ": ";
+        append_escaped(out_, k);
+        out_ += ": ";
         pending_value_ = true;
         return *this;
     }
-    Json& str(std::string_view v) { return raw(esc(v)); }
+    Json& str(std::string_view v) {
+        sep();
+        append_escaped(out_, v);
+        return *this;
+    }
     Json& num(std::uint64_t v) { return raw(std::to_string(v)); }
     Json& snum(std::int64_t v) { return raw(std::to_string(v)); }
     Json& real(double v) {
-        std::ostringstream t;
-        t << std::fixed << std::setprecision(4) << v;
-        return raw(t.str());
+        // to_chars ignores the C locale, which Qt sets from the environment.
+        char buf[64];
+        const auto r = std::to_chars(buf, buf + sizeof buf, v, std::chars_format::fixed, 4);
+        return raw(std::string_view(buf, static_cast<std::size_t>(r.ptr - buf)));
     }
     Json& boolean(bool v) { return raw(v ? "true" : "false"); }
     Json& null() { return raw("null"); }
@@ -50,39 +56,45 @@ public:
     Json& end_object() { return close('}'); }
     Json& begin_array() { return open('['); }
     Json& end_array() { return close(']'); }
+    // The document followed by a newline.
+    std::string take() { return std::move(out_) + '\n'; }
 
 private:
-    Json& raw(const std::string& v) {
+    Json& raw(std::string_view v) {
         sep();
-        o_ << v;
+        out_ += v;
         return *this;
+    }
+    void newline() {
+        out_ += '\n';
+        out_.append(depth_.size() * 2, ' ');
     }
     void sep() {
         if (pending_value_) {
             pending_value_ = false;
             return;
         }
-        if (!first_.empty()) {
-            if (!first_.back()) o_ << ',';
-            first_.back() = false;
-            o_ << '\n' << std::string(first_.size() * 2, ' ');
+        if (!depth_.empty()) {
+            if (!depth_.back()) out_ += ',';
+            depth_.back() = false;
+            newline();
         }
     }
     Json& open(char c) {
         sep();
-        o_ << c;
-        first_.push_back(true);
+        out_ += c;
+        depth_.push_back(true);
         return *this;
     }
     Json& close(char c) {
-        const bool empty = first_.back();
-        first_.pop_back();
-        if (!empty) o_ << '\n' << std::string(first_.size() * 2, ' ');
-        o_ << c;
+        const bool empty = depth_.back();
+        depth_.pop_back();
+        if (!empty) newline();
+        out_ += c;
         return *this;
     }
-    std::ostringstream& o_;
-    std::vector<bool> first_;
+    std::string out_;
+    std::vector<bool> depth_;  // per open container: no element written yet
     bool pending_value_{};
 };
 
@@ -105,8 +117,7 @@ std::string pad(std::string s, std::size_t w) {
 } // namespace
 
 std::string json_report(const Analysis& a) {
-    std::ostringstream o;
-    Json j(o);
+    Json j;
     j.begin_object();
     j.key("schema_version").num(kJsonSchemaVersion);
     j.key("path").str(a.path).key("file_size").num(a.file_size).key("sha256").str(a.sha256);
@@ -241,8 +252,7 @@ std::string json_report(const Analysis& a) {
             .key("offset").num(d.offset).end_object();
     j.end_array();
     j.end_object();
-    o << '\n';
-    return o.str();
+    return j.take();
 }
 
 std::string text_report(const Analysis& a) {
@@ -476,8 +486,7 @@ std::string html_report(const Analysis& a) {
 }
 
 std::string json_report(const StructuralDiff& d) {
-    std::ostringstream o;
-    Json j(o);
+    Json j;
     j.begin_object();
     j.key("schema_version").num(kJsonSchemaVersion);
     j.key("path_a").str(d.path_a).key("path_b").str(d.path_b);
@@ -507,8 +516,7 @@ std::string json_report(const StructuralDiff& d) {
     for (const auto& c : d.caveats) j.str(c);
     j.end_array();
     j.end_object();
-    o << '\n';
-    return o.str();
+    return j.take();
 }
 
 std::string text_report(const StructuralDiff& d) {

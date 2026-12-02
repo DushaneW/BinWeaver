@@ -19,7 +19,7 @@ constexpr const char* kUsage =
     "  binweaver-cli inspect <file> [--json | --html | --sarif] [--no-mmap]\n"
 
     "  binweaver-cli fields <file>                    header field map (PE/ELF headers and tables)\n"
-    "  binweaver-cli list <file> <table>              table: sections segments imports exports\n"
+    "  binweaver-cli list <file> <table> [--csv]      table: sections segments imports exports\n"
     "                                                 symbols relocations resources dynamic notes\n"
     "  binweaver-cli extract <file> <what> <out>      what: section:<name> segment:<n> resource:<n> overlay range:<off>:<size>\n"
     "  binweaver-cli compare <a> <b> [--json] [--all]\n"
@@ -194,6 +194,15 @@ std::optional<Table> make_table(const bw::Analysis& a, std::string_view what) {
         return t;
     }
     return std::nullopt;
+}
+
+void print_csv(const Table& t) {
+    auto line = [](const std::vector<std::string>& cells) {
+        for (std::size_t c = 0; c < cells.size(); ++c) std::cout << (c ? "," : "") << csv(cells[c]);
+        std::cout << '\n';
+    };
+    line(t.header);
+    for (const auto& r : t.rows) line(r);
 }
 
 void print_table(const Table& t) {
@@ -399,7 +408,7 @@ int main(int argc, char** argv) {
         {"map", {}},
         {"icon", {{"--index", true}}},
         {"fields", {}},
-        {"list", {}},
+        {"list", {{"--csv", false}}},
         {"extract", {}},
         {"strings", {{"--min", true}, {"--max", true}, {"--ascii", false}, {"--utf16", false}}},
         {"find", {{"--text", false}, {"--max", true}}},
@@ -500,7 +509,8 @@ int main(int argc, char** argv) {
         if (argc < 4) return usage();
         const auto table = make_table(analyze(*a), argv[3]);
         if (!table) return usage();
-        print_table(*table);
+        if (has_flag(argc, argv, 4, "--csv")) print_csv(*table);
+        else print_table(*table);
         return 0;
     }
     if (c == "fields") {

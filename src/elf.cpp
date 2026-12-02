@@ -114,8 +114,10 @@ const RelocationNames kRelocX86_64 = {
     {37, "IRELATIVE"}, {38, "RELATIVE64"}, {41, "GOTPCRELX"}, {42, "REX_GOTPCRELX"}};
 const RelocationNames kReloc386 = {
     {0, "NONE"}, {1, "32"}, {2, "PC32"}, {3, "GOT32"}, {4, "PLT32"}, {5, "COPY"}, {6, "GLOB_DAT"},
-    {7, "JMP_SLOT"}, {8, "RELATIVE"}, {14, "TLS_TPOFF"}, {35, "TLS_DTPMOD32"}, {36, "TLS_DTPOFF32"},
-    {42, "IRELATIVE"}};
+    {7, "JMP_SLOT"}, {8, "RELATIVE"}, {9, "GOTOFF"}, {10, "GOTPC"}, {11, "32PLT"}, {14, "TLS_TPOFF"},
+    {15, "TLS_IE"}, {16, "TLS_GOTIE"}, {17, "TLS_LE"}, {18, "TLS_GD"}, {19, "TLS_LDM"}, {20, "16"}, {21, "PC16"},
+    {22, "8"}, {23, "PC8"}, {35, "TLS_DTPMOD32"}, {36, "TLS_DTPOFF32"}, {37, "TLS_TPOFF32"}, {38, "SIZE32"},
+    {39, "TLS_GOTDESC"}, {40, "TLS_DESC_CALL"}, {41, "TLS_DESC"}, {42, "IRELATIVE"}, {43, "GOT32X"}};
 const RelocationNames kRelocAArch64 = {
     {0, "NONE"}, {257, "ABS64"}, {1024, "COPY"}, {1025, "GLOB_DAT"}, {1026, "JUMP_SLOT"}, {1027, "RELATIVE"},
     {1028, "TLS_DTPMOD"}, {1029, "TLS_DTPREL"}, {1030, "TLS_TPREL"}, {1031, "TLSDESC"}, {1032, "IRELATIVE"}};

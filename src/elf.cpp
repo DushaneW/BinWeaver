@@ -1091,12 +1091,20 @@ std::string ElfParser::describe_note(const std::string& owner, std::uint32_t typ
                     out += (out.empty() ? "" : "; ") + std::string("truncated property");
                     break;
                 }
+                // 0xc0000000 and up are processor-specific: the same value means
+                // different things on x86 and AArch64.
+                const bool x86 = machine_ == 3 || machine_ == 62, aarch64 = machine_ == 183;
                 std::string item;
-                if ((pr_type == 0xc0000002 || pr_type == 0xc0000000) && pr_size >= 4) {
-                    const auto bits = *d.u32(at + 8);
-                    item = pr_type == 0xc0000002
-                               ? "x86 feature: " + join_flags_text(bits, {{1, "IBT"}, {2, "SHSTK"}})
-                               : "AArch64 feature: " + join_flags_text(bits, {{1, "BTI"}, {2, "PAC"}});
+                if (pr_type == 0xc0000002 && x86 && pr_size >= 4) {
+                    item = "x86 feature: " + join_flags_text(*d.u32(at + 8), {{1, "IBT"}, {2, "SHSTK"}});
+                    add_property(a_, "x86 features (GNU property)", item.substr(13));
+                } else if (pr_type == 0xc0000000 && aarch64 && pr_size >= 4) {
+                    item = "AArch64 feature: " + join_flags_text(*d.u32(at + 8), {{1, "BTI"}, {2, "PAC"}});
+                    add_property(a_, "AArch64 features (GNU property)", item.substr(17));
+                } else if (pr_type == 1 && pr_size == pa) {
+                    item = "stack size " + hex(wide_ ? *d.u64(at + 8) : *d.u32(at + 8));
+                } else if (pr_type == 2 && pr_size == 0) {
+                    item = "no copy relocations on protected symbols";
                 } else {
                     item = "property " + hex(pr_type) + " (" + std::to_string(pr_size) + " bytes)";
                 }

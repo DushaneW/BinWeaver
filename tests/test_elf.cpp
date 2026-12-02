@@ -494,3 +494,23 @@ TEST_CASE("elf.heuristics.relative_search_path") {
     rewrite("/opt/x::/lib6");
     CHECK(has_code(run(b), "heur.elf.relative_search_path"));
 }
+
+TEST_CASE("elf.notes.gnu_property_features") {
+    elf::Layout L;
+    auto b = elf::build({}, &L);
+    put(b, L.note + 8, 5, 4);                // NT_GNU_PROPERTY_TYPE_0, keeping the 20-byte descriptor
+    put(b, L.note + 16, 0xc0000002, 4);      // GNU_PROPERTY_X86_FEATURE_1_AND
+    put(b, L.note + 20, 4, 4);
+    put(b, L.note + 24, 3, 4);               // IBT | SHSTK
+    put(b, L.note + 28, 0, 4);
+    auto a = run(b);
+    REQUIRE(!a.notes.empty());
+    CHECK_EQ(a.notes[0].description, std::string("x86 feature: IBT SHSTK"));
+    REQUIRE(a.property("x86 features (GNU property)") != nullptr);
+    CHECK_EQ(*a.property("x86 features (GNU property)"), std::string("IBT SHSTK"));
+
+    put(b, 18, 183, 2);  // same property on AArch64 means something else
+    a = run(b);
+    CHECK(a.property("x86 features (GNU property)") == nullptr);
+    CHECK(a.notes[0].description.find("property 0xc0000002") == 0);
+}

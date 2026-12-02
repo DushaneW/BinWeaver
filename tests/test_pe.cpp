@@ -734,3 +734,16 @@ TEST_CASE("pe.heuristics.embedded_resource") {
     put32(b, at + 0x40, 0x00004550);
     CHECK(has_code(run(b), "heur.resource.embedded_executable"));
 }
+
+TEST_CASE("pe.machine_names") {
+    auto arch = [](std::uint16_t machine) {
+        auto b = pe::build();
+        put16(b, pe::coff, machine);
+        const auto a = run(b);
+        return has_code(a, "pe.coff.machine_unknown") ? std::string("?") : a.architecture;
+    };
+    CHECK_EQ(arch(0x8664), std::string("x86-64"));
+    CHECK_EQ(arch(0xa64e), std::string("ARM64X"));
+    CHECK_EQ(arch(0x6264), std::string("LoongArch 64"));
+    CHECK_EQ(arch(0x1234), std::string("?"));
+}

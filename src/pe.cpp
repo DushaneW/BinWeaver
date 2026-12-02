@@ -30,11 +30,19 @@ const char* machine_name(std::uint16_t m) {
     case 0x8664: return "x86-64";
     case 0xaa64: return "ARM64";
     case 0xa641: return "ARM64EC";
+    case 0xa64e: return "ARM64X";
     case 0x1c0: return "ARM";
     case 0x1c4: return "ARMv7 (Thumb-2)";
     case 0x200: return "IA-64";
     case 0x5032: return "RISC-V 32";
     case 0x5064: return "RISC-V 64";
+    case 0x5128: return "RISC-V 128";
+    case 0x6232: return "LoongArch 32";
+    case 0x6264: return "LoongArch 64";
+    case 0x1a2: return "Hitachi SH3";
+    case 0x1a6: return "Hitachi SH4";
+    case 0x166: return "MIPS R4000";
+    case 0x1f0: return "PowerPC";
     case 0xebc: return "EFI byte code";
     default: return nullptr;
     }

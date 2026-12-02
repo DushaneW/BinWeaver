@@ -669,3 +669,20 @@ TEST_CASE("pe.html_report") {
     CHECK(open >= 3);
     CHECK(html.find("KERNEL32.dll") != std::string::npos);
 }
+
+TEST_CASE("pe.heuristics.embedded_executable") {
+    pe::Options o;
+    o.overlay = 0x100;
+    auto b = pe::build(o);
+    const auto a0 = run(b);
+    CHECK(!has_code(a0, "heur.overlay.embedded_executable"));
+    const auto it = std::find_if(a0.structures.begin(), a0.structures.end(), [](const Region& r) { return r.kind == "overlay"; });
+    REQUIRE(it != a0.structures.end());
+    const auto at = static_cast<std::size_t>(it->offset);
+    b[at] = 'M';
+    b[at + 1] = 'Z';
+    CHECK(!has_code(run(b), "heur.overlay.embedded_executable"));  // MZ alone is not enough
+    put32(b, at + 0x3c, 0x40);
+    put32(b, at + 0x40, 0x00004550);  // "PE\0\0"
+    CHECK(has_code(run(b), "heur.overlay.embedded_executable"));
+}

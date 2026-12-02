@@ -27,6 +27,22 @@ constexpr std::array<PackerName, 16> kPackerSections = {{{"UPX0", "UPX"}, {"UPX1
                                                          {".vmp0", "VMProtect"}, {".vmp1", "VMProtect"},
                                                          {".enigma1", "Enigma Protector"}, {"PEC2", "PECompact"}}};
 
+// "PE" when the bytes start with an MZ header whose e_lfanew points at a PE
+// signature inside them, "ELF" for an ELF identification, else nullptr.
+const char* embedded_executable(std::span<const std::uint8_t> b) {
+    const ByteView v(b);
+    if (b.size() >= 4 && b[0] == 0x7f && b[1] == 'E' && b[2] == 'L' && b[3] == 'F') return "ELF";
+    if (b.size() < 0x40 || b[0] != 'M' || b[1] != 'Z') return nullptr;
+    const auto lfanew = v.u32(0x3c);
+    const auto sig = lfanew ? v.u32(*lfanew) : std::nullopt;
+    return sig && *sig == 0x00004550 ? "PE" : nullptr;
+}
+
+std::span<const std::uint8_t> file_range(const FileImage& f, std::uint64_t offset, std::uint64_t size) {
+    if (!f.contains(offset, size)) return {};
+    return f.bytes().subspan(static_cast<std::size_t>(offset), static_cast<std::size_t>(size));
+}
+
 void pe_heuristics(const FileImage& f, Analysis& a) {
     constexpr std::uint64_t kExec = 0x20000000, kWrite = 0x80000000;
     for (const auto& s : a.sections) {
@@ -74,7 +90,14 @@ void pe_heuristics(const FileImage& f, Analysis& a) {
                      "Overlay of " + hex(r.size) + " bytes has entropy " + std::to_string(e).substr(0, 4) +
                          " (appended compressed or encrypted data, e.g. an installer payload).", r.offset);
         }
+    for (const auto& r : a.structures)
+        if (r.kind == "overlay")
+            if (const char* kind = embedded_executable(file_range(f, r.offset, r.size)))
+                diag(a, "heur.overlay.embedded_executable",
+                     std::string("Overlay starts with a ") + kind + " image (dropper or self-extracting archive).",
+                     r.offset);
     if (const auto* tls = a.property("TLS callbacks"); tls && *tls != "0")
+
         diag(a, "heur.tls.callbacks", "TLS callbacks run before the entry point: " + *tls + ".");
 }
 

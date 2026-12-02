@@ -213,6 +213,7 @@ times per code; the rest are counted in one `diag.suppressed` entry.
 | `heur.entry.writable_section` | warning | Heuristic: the entry point lies in a writable section. |
 | `heur.imports.dynamic_resolution` | info | Heuristic: very few imports including GetProcAddress. |
 | `heur.overlay.high_entropy` | info | Heuristic: a large overlay with entropy above 7.5 bits/byte. |
+| `heur.overlay.embedded_executable` | warning | Heuristic: the overlay starts with a PE or ELF image. |
 | `heur.tls.callbacks` | info | Heuristic: TLS callbacks run code before the entry point. |
 | `heur.segment.writable_executable` | warning | Heuristic: an ELF PT_LOAD segment is writable and executable. |
 | `heur.stack.executable` | warning | Heuristic: PT_GNU_STACK requests an executable stack. |

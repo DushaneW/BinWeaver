@@ -19,7 +19,7 @@ constexpr const char* kUsage =
     "  binweaver-cli inspect <file> [--json | --html | --sarif] [--no-mmap]\n"
 
     "  binweaver-cli fields <file>                    header field map (PE/ELF headers and tables)\n"
-    "  binweaver-cli list <file> <table>              table: sections segments\n"
+    "  binweaver-cli list <file> <table>              table: sections segments imports exports\n"
     "  binweaver-cli extract <file> <what> <out>      what: section:<name> segment:<n> resource:<n> overlay range:<off>:<size>\n"
     "  binweaver-cli compare <a> <b> [--json] [--all]\n"
     "  binweaver-cli hash <file> [--all]             SHA-256; --all adds MD5, SHA-1 and the PE imphash\n"
@@ -144,6 +144,19 @@ std::optional<Table> make_table(const bw::Analysis& a, std::string_view what) {
         }
         return t;
     }
+    if (what == "imports") {
+        t.header = {"library", "name", "ordinal", "hint", "delayed", "iat_rva"};
+        for (const auto& i : a.imports)
+            t.rows.push_back({bw::printable(i.library), bw::printable(i.name), i.ordinal ? std::to_string(*i.ordinal) : "",
+                              std::to_string(i.hint), i.delayed ? "yes" : "no", hex(i.thunk_rva)});
+        return t;
+    }
+    if (what == "exports") {
+        t.header = {"ordinal", "name", "rva", "forwarder"};
+        for (const auto& e : a.exports)
+            t.rows.push_back({std::to_string(e.ordinal), bw::printable(e.name), hex(e.rva), bw::printable(e.forwarder)});
+        return t;
+    }
     return std::nullopt;
 }
 
@@ -158,6 +171,7 @@ void print_table(const Table& t) {
             out += cells[c];
             if (c + 1 < cells.size()) out.append(width[c] - cells[c].size() + 2, ' ');
         }
+        while (!out.empty() && out.back() == ' ') out.pop_back();
         std::cout << out << '\n';
     };
     line(t.header);

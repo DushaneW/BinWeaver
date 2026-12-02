@@ -588,6 +588,33 @@ int run_strings(const bw::FileImage& file, int argc, char** argv) {
     return 0;
 }
 
+// Prints the offset of each pattern match; exit status 1 when there is none.
+int run_find(const bw::FileImage& file, int argc, char** argv) {
+    using namespace bw;
+    std::string e;
+    if (argc < 4) return usage();
+    auto p = parse_pattern(argv[3], has_flag(argc, argv, 4, "--text"), e);
+    if (!p) {
+        std::cerr << e << '\n';
+        return 2;
+    }
+    std::uint64_t max = 100;
+    if (auto m = flag_value(argc, argv, 4, "--max")) {
+        auto v = parse_number(*m);
+        if (!v) return usage();
+        max = *v;
+    }
+    std::uint64_t from = 0, found = 0;
+    while (found < max) {
+        auto hit = find_pattern(file.bytes(), *p, from);
+        if (!hit) break;
+        std::cout << hex(*hit) << '\n';
+        ++found;
+        from = *hit + 1;
+    }
+    return found ? 0 : 1;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -748,28 +775,6 @@ int main(int argc, char** argv) {
     }
     if (c == "extract") return run_extract(*a, argc, argv);
     if (c == "strings") return run_strings(*a, argc, argv);
-    if (c == "find") {
-        if (argc < 4) return usage();
-        auto p = parse_pattern(argv[3], has_flag(argc, argv, 4, "--text"), e);
-        if (!p) {
-            std::cerr << e << '\n';
-            return 2;
-        }
-        std::uint64_t max = 100;
-        if (auto m = flag_value(argc, argv, 4, "--max")) {
-            auto v = parse_number(*m);
-            if (!v) return usage();
-            max = *v;
-        }
-        std::uint64_t from = 0, found = 0;
-        while (found < max) {
-            auto hit = find_pattern(a->bytes(), *p, from);
-            if (!hit) break;
-            std::cout << hex(*hit) << '\n';
-            ++found;
-            from = *hit + 1;
-        }
-        return found ? 0 : 1;
-    }
+    if (c == "find") return run_find(*a, argc, argv);
     return usage();
 }

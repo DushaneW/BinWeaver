@@ -27,11 +27,9 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
         const auto a = bw::analyze(argv[i]);
         std::printf("%s (%s, %s)\n", argv[i], bw::format_name(a.format), a.file_type.c_str());
-        if (a.has_errors()) {
-            std::printf("  structural errors; flags below may be unreliable\n");
-            ++failures;
-        }
-        bool ok = true;
+        bool ok = !a.has_errors();
+        if (!ok) std::printf("  structural errors; flags below may be unreliable\n");
+
         if (a.format == bw::Format::PE) {
             ok &= report("ASLR (DYNAMIC_BASE)", property_is(a, "ASLR (DYNAMIC_BASE)", "set"), "");
             ok &= report("DEP (NX_COMPAT)", property_is(a, "DEP (NX_COMPAT)", "set"), "");

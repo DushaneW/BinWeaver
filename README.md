@@ -56,7 +56,9 @@ or a score.
   each change marked exact or heuristic, plus a positional byte diff.
 - Heuristics (`heur.*`): W+X mappings, packer section names, high-entropy
   code or overlays, code without file data, writable entry points, dynamic
-  import resolution, TLS callbacks, executable stacks, ELF without sections.
+  import resolution, TLS callbacks, executables embedded in overlays or
+  resources, executable stacks, relative RPATH/RUNPATH entries, ELF without
+  sections.
 - Stable diagnostic codes, listed in [docs/DIAGNOSTICS.md](docs/DIAGNOSTICS.md).
 - Header field map with offsets, extraction of sections, segments, resources
   and overlays, wildcard byte search, ASCII/UTF-16 strings, sliding-window

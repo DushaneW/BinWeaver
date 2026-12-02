@@ -37,8 +37,8 @@ BinWeaver memory-maps files strictly read-only and never executes or loads them.
 
 ### Analysis, Diff & Tooling
 * **Structural & Byte Diff:** Raw positional byte diff with changed runs alongside structural comparison (headers, sections, segments, imports, exports, versioned symbols, needed libraries, notes, resources, Rich headers, certificates) with confidence levels and explicit caveats.
-* **Heuristics:** 11 transparent structural observations (`heur.*`), including W+X mappings, known packer section names, high-entropy code/overlays, code without file backing, writable entry points, dynamic import resolution, TLS callbacks, executable stacks, and sectionless ELF files.
-* **Diagnostics:** 173 stable diagnostic codes with severity levels pinpointing malformed or non-standard structures.
+* **Heuristics:** structural observations (`heur.*`), including W+X mappings, known packer section names, high-entropy code/overlays, code without file backing, writable entry points, dynamic import resolution, TLS callbacks, executable stacks, and sectionless ELF files.
+* **Diagnostics:** stable diagnostic codes with severity levels for malformed or unusual structures; see [docs/DIAGNOSTICS.md](docs/DIAGNOSTICS.md).
 * **Search & Extraction:** Byte-accurate header field maps, section/segment/resource/overlay dumping, chunked wildcard byte search (`??`), ASCII/UTF-16 string extraction, sliding-window entropy, SHA-256 (hardware-accelerated via x86 SHA extensions), SHA-1, MD5, and multi-threaded directory scanning to CSV.
 
 ### Out of Scope / Not Implemented
@@ -78,7 +78,7 @@ binweaver-cli inspect app.exe                         # Text report (exits 1 on 
 binweaver-cli inspect libfoo.so --json                # JSON output (schema v2)
 binweaver-cli inspect app.exe --html > report.html    # Self-contained HTML report
 binweaver-cli fields app.exe                          # Dump every header field with offset and value
-binweaver-cli diagnostics                             # List all 173 diagnostic codes
+binweaver-cli diagnostics                             # List every diagnostic code
 
 # Addressing & Search
 binweaver-cli map app.exe 0x2104                      # Convert RVA / VA to file offset

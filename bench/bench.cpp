@@ -50,7 +50,7 @@ std::filesystem::path make_synthetic(std::uint64_t mib) {
     std::mt19937 rng(1);
     for (std::uint64_t i = 0; i < mib; ++i) {
         if (i % 2) for (auto& c : chunk) c = static_cast<char>(rng());
-        else std::fill(chunk.begin(), chunk.end(), 0);
+        else std::fill(chunk.begin(), chunk.end(), char{0});
         f.write(chunk.data(), static_cast<std::streamsize>(chunk.size()));
     }
     return p;

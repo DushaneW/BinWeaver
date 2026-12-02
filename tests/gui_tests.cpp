@@ -332,7 +332,7 @@ private slots:
             std::mt19937 rng(5);
             for (int i = 0; i < 256; ++i) {
                 if (i % 2) for (auto& c : chunk) c = static_cast<char>(rng());
-                else std::fill(chunk.begin(), chunk.end(), 0);
+                else std::fill(chunk.begin(), chunk.end(), char{0});
                 f.write(chunk.data(), static_cast<std::streamsize>(chunk.size()));
             }
         }

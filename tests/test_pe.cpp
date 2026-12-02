@@ -204,7 +204,7 @@ TEST_CASE("pe.malformed.imports") {
     // Unterminated lookup table: fill the rest of .rdata after the ILT with non-zero thunks.
     b = pe::build(pe::Options{.exports = false, .debug = false});
     std::fill(b.begin() + static_cast<std::ptrdiff_t>(pe::rdata(0x2060)),
-              b.begin() + static_cast<std::ptrdiff_t>(pe::rdata(0x2060) + 0x3a0), 0x41);
+              b.begin() + static_cast<std::ptrdiff_t>(pe::rdata(0x2060) + 0x3a0), std::uint8_t{0x41});
     a = run(b);
     CHECK(has_code(a, "pe.import.thunk_unmapped") || has_code(a, "pe.import.name_invalid"));
 
@@ -213,7 +213,7 @@ TEST_CASE("pe.malformed.imports") {
     put32(b, pe::data_directory(true, 1), 0x23f0);
     put32(b, pe::data_directory(true, 1) + 4, 0x10);
     std::fill(b.begin() + static_cast<std::ptrdiff_t>(pe::rdata(0x23f0)),
-              b.begin() + static_cast<std::ptrdiff_t>(pe::rdata(0x2400)), 0x01);
+              b.begin() + static_cast<std::ptrdiff_t>(pe::rdata(0x2400)), std::uint8_t{0x01});
     a = run(b);
     CHECK(has_code(a, "pe.import.unterminated"));
 }

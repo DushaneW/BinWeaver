@@ -37,7 +37,7 @@ jobs:
 
   macos:
     name: macOS AppleClang
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBINWEAVER_BUILD_BENCH=ON

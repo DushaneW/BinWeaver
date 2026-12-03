@@ -1,7 +1,7 @@
 """Differential test for ELF: compares binweaver-cli JSON with pyelftools.
 
     pip install pyelftools
-    python tools/crosscheck_pyelftools.py <binweaver-cli> <file-or-dir>... [--verbose]
+    python tools/crosscheck_pyelftools.py <binweaver-cli> <file-or-dir>... [--limit N] [--verbose]
 
 Real Linux binaries can be obtained on any OS from manylinux wheels, e.g.
     pip download --only-binary=:all: --platform manylinux2014_x86_64 --python-version 3.12 --no-deps numpy
@@ -37,7 +37,7 @@ TYPE_ALIASES = {"LOOS": "GNU_IFUNC", "GNU_IFUNC": "GNU_IFUNC"}
 BIND_ALIASES = {"LOOS": "GNU_UNIQUE", "GNU_UNIQUE": "GNU_UNIQUE"}
 
 
-def files_in(paths):
+def files_in(paths, limit):
     out = []
     for p in paths:
         if os.path.isdir(p):
@@ -47,7 +47,7 @@ def files_in(paths):
                     out.append(f)
         else:
             out.append(p)
-    return out
+    return out[:limit] if limit else out
 
 
 def run_cli(cli, path):
@@ -180,6 +180,7 @@ def parse_args():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("cli", help="path to binweaver-cli")
     p.add_argument("inputs", nargs="+", help="files or directories to compare")
+    p.add_argument("--limit", type=int, default=0, help="stop after N files (0 = no limit)")
     p.add_argument("--verbose", action="store_true")
     return p.parse_args()
 
@@ -189,7 +190,7 @@ def main():
     args = parse_args()
     cli, inputs, verbose = args.cli, args.inputs, args.verbose
     compared = differing = skipped = 0
-    for f in files_in(inputs):
+    for f in files_in(inputs, args.limit):
         issues = compare(cli, f, verbose)
         if issues is None:
             skipped += 1

@@ -145,6 +145,11 @@ add_test(NAME example-hardening-elf-report COMMAND binweaver-hardening-check ${C
 set_tests_properties(example-hardening-elf-report PROPERTIES
                      PASS_REGULAR_EXPRESSION "Stack protector +MISS.*FORTIFY_SOURCE +MISS")
 
+add_test(NAME example-hardening-pe32 COMMAND binweaver-hardening-check ${CMAKE_CURRENT_SOURCE_DIR}/corpus/pe/clean-pe32.dll)
+set_tests_properties(example-hardening-pe32 PROPERTIES PASS_REGULAR_EXPRESSION
+                     "ASLR \\(DYNAMIC_BASE\\) +ok\n.*Security cookie \\(/GS\\) +MISS.*SafeSEH +MISS")
+add_test(NAME example-deps-elf COMMAND binweaver-deps ${CMAKE_CURRENT_SOURCE_DIR}/corpus/elf/clean-elf64le.so)
+set_tests_properties(example-deps-elf PROPERTIES PASS_REGULAR_EXPRESSION "^libc\\.so\\.6\n$")
 add_test(NAME example-deps COMMAND binweaver-deps ${CMAKE_CURRENT_SOURCE_DIR}/corpus/pe/clean-pe32plus.dll)
 set_tests_properties(example-deps PROPERTIES PASS_REGULAR_EXPRESSION "KERNEL32.dll +2 import")
 

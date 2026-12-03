@@ -23,6 +23,11 @@ jobs:
       - run: cmake -S . -B build -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DBINWEAVER_BUILD_BENCH=ON
       - run: cmake --build build --parallel
       - run: ctest --test-dir build --output-on-failure
+      - name: docs/DIAGNOSTICS.md matches the catalog
+        if: matrix.compiler == 'gcc'
+        run: |
+          python3 tools/gen_diagnostics_doc.py build/binweaver-cli docs/DIAGNOSTICS.md
+          git diff --exit-code docs/DIAGNOSTICS.md
       - name: Install and build examples/find_package against it
         run: |
           cmake --install build --prefix "$PWD/install"

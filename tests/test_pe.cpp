@@ -782,3 +782,16 @@ TEST_CASE("pe.heuristics.unusual_section_name") {
     std::fill_n(b.begin() + static_cast<std::ptrdiff_t>(text_hdr), 8, std::uint8_t{0});
     CHECK(has_code(run(b), "heur.section.unusual_name"));
 }
+
+TEST_CASE("pe.debug_type_names") {
+    auto b = pe::build();
+    const auto a0 = run(b);
+    REQUIRE(!a0.debug_entries.empty());
+    CHECK_EQ(a0.debug_entries[0].type_name, std::string("CodeView"));
+    const std::size_t dir = pe::data_directory(true, 6);
+    const std::uint32_t rva = static_cast<std::uint32_t>(b[dir] | (b[dir + 1] << 8) | (b[dir + 2] << 16) | (b[dir + 3] << 24));
+    put32(b, pe::rdata(rva) + 12, 7);
+    CHECK_EQ(run(b).debug_entries[0].type_name, std::string("OMAP to source"));
+    put32(b, pe::rdata(rva) + 12, 99);
+    CHECK_EQ(run(b).debug_entries[0].type_name, std::string("type 99"));
+}

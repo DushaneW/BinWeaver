@@ -83,6 +83,33 @@ const char* overlay_format(std::span<const std::uint8_t> b) {
     return nullptr;
 }
 
+// IMAGE_DEBUG_TYPE_* (winnt.h).
+const char* debug_type_name(std::uint32_t t) {
+    switch (t) {
+    case 1: return "COFF";
+    case 2: return "CodeView";
+    case 3: return "FPO";
+    case 4: return "Misc";
+    case 5: return "Exception";
+    case 6: return "Fixup";
+    case 7: return "OMAP to source";
+    case 8: return "OMAP from source";
+    case 9: return "Borland";
+    case 10: return "Reserved10";
+    case 11: return "CLSID";
+    case 12: return "VC feature";
+    case 13: return "POGO";
+    case 14: return "ILTCG";
+    case 15: return "MPX";
+    case 16: return "Repro";
+    case 17: return "Embedded portable PDB";
+    case 19: return "PDB checksum";
+    case 20: return "Ex DLL characteristics";
+    case 21: return "PerfMap";
+    default: return nullptr;
+    }
+}
+
 std::string section_flags(std::uint32_t c) {
     std::string rwx;
     rwx += (c & 0x40000000u) ? 'R' : '-';
@@ -797,11 +824,8 @@ void PeParser::parse_debug(const Directory& d) {
         auto e = rva_record(d.address + i * 28, 28);
         if (!e) break;
         const auto type = e->u32(12), size = e->u32(16), pointer = e->u32(24);
-        std::string type_name = type == 2 ? "CodeView" : type == 1 ? "COFF" : type == 3 ? "FPO" : type == 4 ? "Misc"
-                              : type == 5 ? "Exception" : type == 6 ? "Fixup" : type == 9 ? "Borland" : type == 11 ? "CLSID"
-                              : type == 12 ? "VC feature" : type == 13 ? "POGO" : type == 14 ? "ILTCG" : type == 15 ? "MPX"
-                              : type == 16 ? "Repro" : type == 17 ? "Embedded portable PDB" : type == 19 ? "PDB checksum"
-                              : type == 20 ? "Ex DLL characteristics" : "type " + std::to_string(type);
+        const char* known = debug_type_name(type);
+        std::string type_name = known ? known : "type " + std::to_string(type);
         DebugEntry entry{type, type_name, e->u32(4), size, e->u32(20), pointer, {}};
         if (size && pointer) {
             if (!f_.contains(pointer, size)) {

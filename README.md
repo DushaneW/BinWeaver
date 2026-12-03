@@ -105,6 +105,7 @@ ctest --test-dir build --output-on-failure
 ## Command line
 
 ```bash
+binweaver-cli info *.dll                           # one summary line per file
 binweaver-cli inspect app.exe                      # text report; exit 1 on structural errors
 binweaver-cli inspect libfoo.so --json             # full analysis as JSON
 binweaver-cli inspect app.exe --sarif > app.sarif  # diagnostics for code-scanning tools

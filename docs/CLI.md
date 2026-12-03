@@ -10,7 +10,7 @@ hex. Options a command does not know are rejected with exit status 2.
 | Exit status | Meaning |
 |---|---|
 | 0 | Success |
-| 1 | The command failed (file unreadable, nothing found, write error), `inspect` found structural errors, or `compare --exit-code` found differences |
+| 1 | The command failed (file unreadable, nothing found, write error), `inspect` or `info` found structural errors, or `compare --exit-code` found differences |
 | 2 | Usage error: missing argument, unknown option, bad number, rule file with errors |
 
 ## Reports

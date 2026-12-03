@@ -303,7 +303,8 @@ int scan(const std::vector<std::filesystem::path>& inputs, bool recursive, const
             std::cerr << "cannot write " << csv_path << '\n';
             return 1;
         }
-        out << "path,size,format,architecture,bitness,file_type,sha256,imphash,errors,warnings,heuristics,signer,signature_digest,open_error\n";
+        out << "path,size,format,architecture,bitness,file_type,sha256,imphash,errors,warnings,heuristics,signer,signature_digest,open_error,"
+               "detected_format\n";
     }
     std::ofstream jsonl;
     if (!jsonl_path.empty()) {
@@ -336,7 +337,8 @@ int scan(const std::vector<std::filesystem::path>& inputs, bool recursive, const
             out << csv(r.path) << ',' << r.a.file_size << ',' << bw::format_name(r.a.format) << ',' << csv(r.a.architecture)
                 << ',' << csv(r.a.bitness) << ',' << csv(r.a.file_type) << ',' << r.a.sha256 << ',' << r.a.imphash << ','
                 << errors << ',' << warnings << ',' << csv(heur) << ',' << csv(sig ? sig->signer_subject : "") << ','
-                << csv(sig ? sig->digest_status : "") << ',' << csv(r.error) << '\n';
+                << csv(sig ? sig->digest_status : "") << ',' << csv(r.error) << ','
+                << csv(r.a.property("Detected format") ? *r.a.property("Detected format") : "") << '\n';
         if (jsonl) {
             jsonl << "{\"path\":" << bw::json_quote(r.path) << ",\"size\":" << r.a.file_size
                   << ",\"format\":" << bw::json_quote(bw::format_name(r.a.format))

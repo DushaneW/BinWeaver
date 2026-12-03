@@ -53,7 +53,7 @@ binweaver-cli scan <path>... [--recursive] [--csv <out>] [--jsonl <out>] [--jobs
 
 Analyzes every regular file under the given paths on `--jobs` threads
 (default: one per CPU) and prints a summary. `--csv` writes one row per
-file; `--jsonl` writes one JSON object per line with the path, size,
+file (the last column, `detected_format`, names non-PE/ELF formats); `--jsonl` writes one JSON object per line with the path, size,
 format, architecture, file type, hashes, error and warning counts, the
 diagnostic codes, the Authenticode signer and any open error.
 

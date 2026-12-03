@@ -30,6 +30,10 @@ TEST_CASE("real.self") {
     CHECK(std::any_of(a.sections.begin(), a.sections.end(), [](const Section& s) { return s.name == ".text"; }));
     // Every import's IAT slot must translate to a file offset.
     for (const auto& i : a.imports) CHECK(address_to_offset(a, i.thunk_rva).status == MapStatus::FileBacked);
+#elif defined(__APPLE__)
+    // macOS builds Mach-O, which is reported as an unknown format by name.
+    CHECK(a.format == Format::Unknown);
+    CHECK(a.property("Detected format") && a.property("Detected format")->rfind("Mach-O", 0) == 0);
 #else
     CHECK(a.format == Format::ELF);
     CHECK(!a.segments.empty());
@@ -113,7 +117,7 @@ TEST_CASE("real.system_libraries") {
         CHECK_EQ(t.signatures[0].digest_status, std::string("mismatch"));
         ++checked;
     }
-#else
+#elif !defined(__APPLE__)
     for (const char* p : {"/lib/x86_64-linux-gnu/libc.so.6", "/usr/lib/x86_64-linux-gnu/libc.so.6", "/lib64/libc.so.6",
                           "/usr/lib/libc.so.6", "/bin/ls"}) {
         if (!std::filesystem::exists(p)) continue;

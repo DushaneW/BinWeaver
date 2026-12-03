@@ -21,6 +21,9 @@ tampered binaries, each stated with its reason. They are observations, not verdi
 (installers with appended archives, JIT runtimes, DRM) triggers them too. `AnalyzeOptions::heuristics = false`
 disables them.
 
+In `inspect --sarif` output each code is a SARIF rule id, so code-scanning tools can filter or suppress codes
+individually.
+
 Every diagnostic carries a file `offset` pointing at the field or structure involved, or `0` when no single
 location applies. Repeated per-entry problems (for example thousands of broken symbol names) are reported 16
 times per code; the rest are counted in one `diag.suppressed` entry.

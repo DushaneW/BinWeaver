@@ -9,7 +9,8 @@
 
 namespace {
 bool report(const char* name, bool ok, const char* detail) {
-    std::printf("  %-28s %-4s %s\n", name, ok ? "ok" : "MISS", detail);
+    if (*detail) std::printf("  %-28s %-4s %s\n", name, ok ? "ok" : "MISS", detail);
+    else std::printf("  %-28s %s\n", name, ok ? "ok" : "MISS");
     return ok;
 }
 bool imports_symbol(const bw::Analysis& a, bool (*match)(std::string_view)) {

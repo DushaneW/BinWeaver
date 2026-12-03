@@ -1,6 +1,7 @@
 // Drives the real UI widgets: loading, table <-> hex synchronization, search,
 // filtering, comparison navigation and a large mapped file. Runs headless with
 // QT_QPA_PLATFORM=offscreen. Set BW_SCREENSHOT_DIR to save window captures.
+#include "binweaver/binweaver.hpp"
 #include "compare_window.hpp"
 #include "hex_view.hpp"
 #include "main_window.hpp"
@@ -280,7 +281,8 @@ private slots:
         QSignalSpy loaded(&w, &MainWindow::documentLoaded);
         w.openFile(notepad);
         QVERIFY(loaded.wait(20000));
-        QVERIFY(!w.fileIcon().isNull());
+        // notepad.exe on some Windows builds has no icon of its own (see test_real.cpp).
+        if (bw::icon_group_count(bw::analyze(notepad.toStdWString())) > 0) QVERIFY(!w.fileIcon().isNull());
         QVERIFY(w.panel(QStringLiteral("Functions")) && w.panel(QStringLiteral("Functions"))->model()->rowCount() > 100);
         QSignalSpy loaded2(&w, &MainWindow::documentLoaded);
         w.openFile(system_dll);

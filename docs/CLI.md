@@ -173,8 +173,9 @@ Rebuilds a `.ico` file from the n-th `RT_GROUP_ICON` of a PE file and the
 binweaver-cli map <file> <address>
 ```
 
-Translates a PE RVA or an ELF virtual address to a file offset. Exits with
-1 when the address is unmapped or zero-filled.
+Translates a PE RVA or an ELF virtual address to a file offset. For PE, an
+address that is not a valid RVA but lies above the image base is treated as
+a VA. Exits with 1 when the address is unmapped or zero-filled.
 
 ### locate
 

@@ -749,7 +749,16 @@ int main(int argc, char** argv) {
         if (!n) return usage();
         const auto an = analyze(*a);
         if (c == "map") {
-            const auto m = address_to_offset(an, *n);
+            auto m = address_to_offset(an, *n);
+            // PE mappings are RVAs; accept a VA (as debuggers show them) when it is not a valid RVA.
+            if (m.status == MapStatus::Unmapped && an.format == Format::PE && an.image_base && *n >= an.image_base) {
+                const auto rva = *n - an.image_base;
+                if (auto by_rva = address_to_offset(an, rva); by_rva.status != MapStatus::Unmapped) {
+                    std::cout << hex(*n) << " is a VA: RVA " << hex(rva) << '\n';
+                    m = by_rva;
+                    *n = rva;
+                }
+            }
             if (m.status == MapStatus::FileBacked) std::cout << hex(*n) << " -> file offset " << hex(m.offset) << " (" << m.mapping << ")\n";
             else if (m.status == MapStatus::ZeroFill) std::cout << hex(*n) << " is mapped by " << m.mapping << " but zero-filled (no file bytes)\n";
             else std::cout << hex(*n) << " is not mapped by any section or segment\n";

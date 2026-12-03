@@ -10,6 +10,7 @@
 #include <thread>
 #include <iomanip>
 #include <iostream>
+#include <limits>
 #include <sstream>
 
 namespace {
@@ -562,7 +563,7 @@ int run_strings(const bw::FileImage& file, int argc, char** argv) {
     if (auto m = flag_value(argc, argv, 3, "--max")) {
         auto v = parse_number(*m);
         if (!v) return usage();
-        o.max_count = static_cast<std::size_t>(*v);
+        o.max_count = *v ? static_cast<std::size_t>(*v) : std::numeric_limits<std::size_t>::max();  // 0: no limit
     }
     if (has_flag(argc, argv, 3, "--ascii")) o.utf16 = false;
     if (has_flag(argc, argv, 3, "--utf16")) o.ascii = false;
@@ -602,7 +603,7 @@ int run_find(const bw::FileImage& file, int argc, char** argv) {
     if (auto m = flag_value(argc, argv, 4, "--max")) {
         auto v = parse_number(*m);
         if (!v) return usage();
-        max = *v;
+        max = *v ? *v : std::numeric_limits<std::uint64_t>::max();  // 0: no limit
     }
     std::uint64_t from = 0, found = 0;
     while (found < max) {

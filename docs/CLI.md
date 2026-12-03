@@ -132,7 +132,7 @@ binweaver-cli strings <file> [--min <n>] [--max <n>] [--ascii | --utf16] [--sect
 ```
 
 Printable ASCII and UTF-16LE strings of at least `--min` characters
-(default 5), up to `--max` strings. `--section` searches one file-backed
+(default 5), up to `--max` strings (`0` for no limit). `--section` searches one file-backed
 section; offsets are still file offsets.
 
 ### find
@@ -141,7 +141,8 @@ section; offsets are still file offsets.
 binweaver-cli find <file> <pattern> [--text] [--max <n>]
 ```
 
-Prints the file offset of each match, up to `--max` (default 100). The
+Prints the file offset of each match, up to `--max` (default 100, `0` for
+no limit). The
 pattern is hex bytes with `??` wildcards (`"e8 ?? ?? ?? ??"`), or a literal
 ASCII string with `--text`. Exits with 1 when nothing matched.
 

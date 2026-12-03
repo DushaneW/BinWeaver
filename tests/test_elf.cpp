@@ -366,3 +366,176 @@ TEST_CASE("elf.header_fields") {
             CHECK(sh->structure.find(".text") != std::string::npos);
         }
 }
+
+namespace {
+// Name of the first .rela.dyn entry after patching e_machine and its type.
+std::string relocation_name(std::uint16_t machine, std::uint32_t type) {
+    elf::Layout L;
+    auto b = elf::build({}, &L);
+    put(b, 18, machine, 2);
+    put(b, L.rela + 8, type, 4);  // low half of r_info; the symbol index stays
+    const auto a = run(b);
+    return a.relocations.empty() ? std::string() : a.relocations[0].type_name;
+}
+} // namespace
+
+TEST_CASE("elf.relocation_names") {
+    CHECK_EQ(relocation_name(62, 7), std::string("R_X86_64_JUMP_SLOT"));
+    CHECK_EQ(relocation_name(3, 7), std::string("R_386_JMP_SLOT"));
+    CHECK_EQ(relocation_name(183, 1026), std::string("R_AARCH64_JUMP_SLOT"));
+    CHECK_EQ(relocation_name(40, 22), std::string("R_ARM_JUMP_SLOT"));
+    CHECK_EQ(relocation_name(243, 5), std::string("R_RISCV_JUMP_SLOT"));
+    CHECK_EQ(relocation_name(21, 21), std::string("R_PPC64_JMP_SLOT"));
+    CHECK_EQ(relocation_name(20, 22), std::string("R_PPC_RELATIVE"));
+    CHECK_EQ(relocation_name(22, 12), std::string("R_390_RELATIVE"));
+    CHECK_EQ(relocation_name(258, 5), std::string("R_LARCH_JUMP_SLOT"));
+    CHECK_EQ(relocation_name(62, 22), std::string("R_X86_64_GOTTPOFF"));
+    CHECK_EQ(relocation_name(3, 43), std::string("R_386_GOT32X"));
+    CHECK_EQ(relocation_name(183, 283), std::string("R_AARCH64_CALL26"));
+    CHECK_EQ(relocation_name(62, 9999), std::string("type 9999"));
+    CHECK_EQ(relocation_name(0x1234, 7), std::string("type 7"));
+}
+
+TEST_CASE("elf.machine_names") {
+    auto arch = [](std::uint16_t machine) {
+        auto b = elf::build();
+        put(b, 18, machine, 2);
+        const auto a = run(b);
+        return std::make_pair(a.architecture, has_code(a, "elf.header.machine_unknown"));
+    };
+    CHECK_EQ(arch(62).first, std::string("x86-64"));
+    CHECK_EQ(arch(164).first, std::string("Hexagon"));
+    CHECK_EQ(arch(0x9026).first, std::string("Alpha"));
+    CHECK(!arch(224).second);
+    CHECK(arch(0x7777).second);
+}
+
+TEST_CASE("elf.dynamic.textrel_flag") {
+    elf::Layout L;
+    auto b = elf::build({}, &L);
+    CHECK(!has_code(run(b), "elf.dynamic.textrel"));
+    put(b, L.dynamic + 9 * 16, 30, 8);  // DT_FLAGS_1 -> DT_FLAGS
+    put(b, L.dynamic + 9 * 16 + 8, 4, 8);  // DF_TEXTREL
+    auto a = run(b);
+    CHECK_EQ(std::count_if(a.diagnostics.begin(), a.diagnostics.end(),
+                           [](const Diagnostic& d) { return d.code == "elf.dynamic.textrel"; }),
+             1);
+    put(b, L.dynamic + 8 * 16, 22, 8);  // DT_RELAENT -> DT_TEXTREL as well: still one diagnostic
+    a = run(b);
+    CHECK_EQ(std::count_if(a.diagnostics.begin(), a.diagnostics.end(),
+                           [](const Diagnostic& d) { return d.code == "elf.dynamic.textrel"; }),
+             1);
+}
+
+TEST_CASE("elf.dynamic.flags_1_names") {
+    elf::Layout L;
+    auto b = elf::build({}, &L);
+    put(b, L.dynamic + 9 * 16 + 8, 0x08000001 | 0x20000 | 0x2000000, 8);  // NOW NODIRECT SINGLETON PIE
+    const auto a = run(b);
+    const auto it = std::find_if(a.dynamic.begin(), a.dynamic.end(), [](const DynamicEntry& d) { return d.tag == 0x6ffffffb; });
+    REQUIRE(it != a.dynamic.end());
+    CHECK_EQ(it->text, std::string("NOW NODIRECT SINGLETON PIE"));
+}
+
+TEST_CASE("elf.dynamic.tag_names") {
+    elf::Layout L;
+    auto b = elf::build({}, &L);
+    put(b, L.dynamic + 9 * 16, 0x6ffffefc, 8);  // DT_FLAGS_1 slot -> DT_AUDIT
+    std::uint64_t soname = 0;  // reuse the DT_SONAME string
+    for (int i = 0; i < 8; ++i) soname |= std::uint64_t{b[L.dynamic + 16 + 8 + static_cast<std::size_t>(i)]} << (8 * i);
+    put(b, L.dynamic + 9 * 16 + 8, soname, 8);
+    const auto a = run(b);
+    const auto it = std::find_if(a.dynamic.begin(), a.dynamic.end(), [](const DynamicEntry& d) { return d.tag_name == "DT_AUDIT"; });
+    REQUIRE(it != a.dynamic.end());
+    CHECK(!it->text.empty());
+    REQUIRE(a.property("Audit libraries") != nullptr);
+    CHECK_EQ(*a.property("Audit libraries"), it->text);
+    CHECK(has_code(a, "heur.elf.audit_library"));
+    CHECK(!has_code(run(elf::build()), "heur.elf.audit_library"));
+}
+
+TEST_CASE("elf.type_names") {
+    elf::Layout L;
+    auto b = elf::build({}, &L);
+    put(b, L.shoff + L.index_note * L.shentsize + 4, 0x6fff4c03, 4);  // .note.gnu.build-id -> SHT_LLVM_ADDRSIG
+    put(b, L.phoff + 5 * L.phentsize, 0x6474e554, 4);                 // last program header -> PT_GNU_SFRAME
+    const auto a = run(b);
+    CHECK_EQ(a.sections[L.index_note].kind, std::string("SHT_LLVM_ADDRSIG"));
+    CHECK_EQ(a.segments.back().kind, std::string("PT_GNU_SFRAME"));
+}
+
+TEST_CASE("elf.processor_type_names") {
+    elf::Layout L;
+    auto b = elf::build({}, &L);
+    put(b, L.shoff + L.index_note * L.shentsize + 4, 0x70000001, 4);
+    CHECK_EQ(run(b).sections[L.index_note].kind, std::string("SHT_X86_64_UNWIND"));
+    put(b, 18, 40, 2);  // same value on ARM
+    CHECK_EQ(run(b).sections[L.index_note].kind, std::string("SHT_ARM_EXIDX"));
+    put(b, 18, 0x7777, 2);
+    CHECK_EQ(run(b).sections[L.index_note].kind, std::string("SHT_LOPROC+0x1"));
+}
+
+TEST_CASE("elf.heuristics.relative_search_path") {
+    elf::Layout L;
+    auto b = elf::build({}, &L);
+    CHECK(!has_code(run(b), "heur.elf.relative_search_path"));
+    put(b, L.dynamic + 16, 29, 8);  // DT_SONAME -> DT_RUNPATH "libfixture.so"
+    auto a = run(b);
+    REQUIRE(a.property("RUNPATH") != nullptr);
+    CHECK(has_code(a, "heur.elf.relative_search_path"));
+    const char soname[] = "libfixture.so";
+    const auto at = std::search(b.begin() + static_cast<std::ptrdiff_t>(L.dynstr), b.end(), soname, soname + 13);
+    REQUIRE(at != b.end());
+    auto rewrite = [&](const char* text) { std::copy_n(text, 13, at); };  // same length as the soname
+    rewrite("/opt/x:$ORIGI");
+    CHECK(has_code(run(b), "heur.elf.relative_search_path"));
+    rewrite("/opt/x:/lib64");
+    CHECK(!has_code(run(b), "heur.elf.relative_search_path"));
+    rewrite("$ORIGIN/../lb");
+    CHECK(!has_code(run(b), "heur.elf.relative_search_path"));
+    rewrite("/opt/x::/lib6");
+    CHECK(has_code(run(b), "heur.elf.relative_search_path"));
+}
+
+TEST_CASE("elf.notes.gnu_property_features") {
+    elf::Layout L;
+    auto b = elf::build({}, &L);
+    put(b, L.note + 8, 5, 4);                // NT_GNU_PROPERTY_TYPE_0, keeping the 20-byte descriptor
+    put(b, L.note + 16, 0xc0000002, 4);      // GNU_PROPERTY_X86_FEATURE_1_AND
+    put(b, L.note + 20, 4, 4);
+    put(b, L.note + 24, 3, 4);               // IBT | SHSTK
+    put(b, L.note + 28, 0, 4);
+    auto a = run(b);
+    REQUIRE(!a.notes.empty());
+    CHECK_EQ(a.notes[0].description, std::string("x86 feature: IBT SHSTK"));
+    REQUIRE(a.property("x86 features (GNU property)") != nullptr);
+    CHECK_EQ(*a.property("x86 features (GNU property)"), std::string("IBT SHSTK"));
+
+    put(b, 18, 183, 2);  // same property on AArch64 means something else
+    a = run(b);
+    CHECK(a.property("x86 features (GNU property)") == nullptr);
+    CHECK(a.notes[0].description.find("property 0xc0000002") == 0);
+}
+
+TEST_CASE("elf.notes.other_owners") {
+    // Rewrite the 36-byte build-id note as an 8-byte owner with a 16-byte descriptor.
+    auto rewrite = [](const char (&owner)[8], std::uint32_t type, std::uint32_t value) {
+        elf::Layout L;
+        auto b = elf::build({}, &L);
+        put(b, L.note, 8, 4);
+        put(b, L.note + 4, 16, 4);
+        put(b, L.note + 8, type, 4);
+        std::copy_n(owner, 8, b.begin() + static_cast<std::ptrdiff_t>(L.note + 12));
+        put(b, L.note + 20, value, 4);
+        for (std::size_t i = 24; i < 36; ++i) b[L.note + i] = 0;
+        return run(b);
+    };
+    auto a = rewrite("Android", 1, 30);
+    REQUIRE(a.notes.size() == 1);
+    CHECK_EQ(a.notes[0].type_name, std::string("NT_ANDROID_TYPE_IDENT"));
+    CHECK_EQ(a.notes[0].description, std::string("API level 30"));
+    REQUIRE(a.property("Android API level") != nullptr);
+    a = rewrite("FreeBSD", 1, 1400097);
+    REQUIRE(a.notes.size() == 1);
+    CHECK_EQ(a.notes[0].description, std::string("FreeBSD version 1400097"));
+}

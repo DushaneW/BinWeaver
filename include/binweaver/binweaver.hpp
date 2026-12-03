@@ -476,9 +476,11 @@ std::optional<std::vector<std::uint8_t>> extract_icon(const Analysis&, const Fil
 
 struct RuleAtom {
     std::string id;    // "$name"
-    std::string kind;  // hex, text, wide, import, property
+    std::string kind;  // hex, text, wide, import, property, section, diagnostic
     BytePattern pattern;
     std::string library, key, value;
+    std::string op;    // property: "contains" or "equals"
+
 };
 struct Rule {
     std::string name;
@@ -558,6 +560,13 @@ std::string json_report(const StructuralDiff&);
 std::string text_report(const StructuralDiff&);
 // Self-contained HTML (inline CSS, no scripts); every file-derived string is escaped.
 std::string html_report(const Analysis&);
+// SARIF 2.1.0 log with one result per diagnostic, for CI code-scanning tools.
+std::string sarif_report(const Analysis&);
+// GitHub-flavoured Markdown summary; file-derived text is put in code spans.
+std::string markdown_report(const Analysis&);
+
+// `s` as a quoted JSON string, escaped as in the JSON reports (valid UTF-8).
+std::string json_quote(std::string_view s);
 
 const char* format_name(Format);
 const char* severity_name(Severity);

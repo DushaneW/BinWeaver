@@ -1,8 +1,9 @@
 """Regenerates docs/DIAGNOSTICS.md from the catalog compiled into the CLI.
 
-    binweaver-cli diagnostics > catalog.txt
-    python tools/gen_diagnostics_doc.py catalog.txt docs/DIAGNOSTICS.md
+    python tools/gen_diagnostics_doc.py build/binweaver-cli docs/DIAGNOSTICS.md
 """
+import json
+import subprocess
 import sys
 
 HEADER = """# Diagnostic codes
@@ -28,6 +29,9 @@ tampered binaries, each stated with its reason. They are observations, not verdi
 (installers with appended archives, JIT runtimes, DRM) triggers them too. `AnalyzeOptions::heuristics = false`
 disables them.
 
+In `inspect --sarif` output each code is a SARIF rule id, so code-scanning tools can filter or suppress codes
+individually.
+
 Every diagnostic carries a file `offset` pointing at the field or structure involved, or `0` when no single
 location applies. Repeated per-entry problems (for example thousands of broken symbol names) are reported 16
 times per code; the rest are counted in one `diag.suppressed` entry.
@@ -37,20 +41,16 @@ GROUPS = [("General", ("file.", "format.", "diag.")), ("PE / COFF", ("pe.",)), (
           ("Heuristics", ("heur.",))]
 
 
-def main(src, dst):
-    rows = []
-    for line in open(src, encoding="utf-8"):
-        parts = line.rstrip("\n").split(None, 2)
-        if len(parts) == 3:
-            rows.append(parts)
+def main(cli, dst):
+    catalog = json.loads(subprocess.run([cli, "diagnostics", "--json"], check=True, capture_output=True,
+                                        text=True, encoding="utf-8").stdout)
     out = [HEADER]
     for title, prefixes in GROUPS:
         out += ["## " + title, "", "| Code | Severity | Meaning |", "|---|---|---|"]
-        for severity, code, summary in rows:
-            if code.startswith(prefixes):
-                if summary.startswith("Retired"):
-                    severity = "*retired*"
-                out.append("| `%s` | %s | %s |" % (code, severity, summary.replace("|", "\\|")))
+        for d in catalog:
+            if d["code"].startswith(prefixes):
+                severity = "*retired*" if d["retired"] else d["severity"]
+                out.append("| `%s` | %s | %s |" % (d["code"], severity, d["summary"].replace("|", "\\|")))
         out.append("")
     open(dst, "w", encoding="utf-8", newline="\n").write("\n".join(out))
 

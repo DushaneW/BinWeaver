@@ -5,7 +5,16 @@ rule upx_packed
   tags packer
   text $marker = "UPX!"
   hex $stub = 60 BE ?? ?? ?? ?? 8D BE ?? ?? ?? ??
+  section $upx0 = UPX0
+  section $upx1 = UPX1
   condition 2
+end
+
+rule writable_code
+  tags heuristic
+  diagnostic $wx = heur.section.writable_executable
+  diagnostic $wx_segment = heur.segment.writable_executable
+  condition any
 end
 
 rule process_injection_imports
@@ -18,9 +27,16 @@ end
 
 rule self_extracting_overlay
   tags installer
-  scope overlay
-  hex $zip = 50 4B 03 04
-  hex $7z = 37 7A BC AF 27 1C
+  property $zip = Overlay format equals ZIP archive
+  property $7z = Overlay format equals 7-Zip archive
+  property $cab = Overlay format equals Microsoft cabinet
+  condition any
+end
+
+rule dropper_overlay
+  tags dropper
+  diagnostic $exe = heur.overlay.embedded_executable
+  diagnostic $res = heur.resource.embedded_executable
   condition any
 end
 

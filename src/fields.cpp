@@ -3,7 +3,7 @@
 // header and program/section header tables, labelled with its field name and
 // value. Locations come from Analysis::structures, so only tables that the
 // parser located and bounds-checked are described.
-#include "binweaver/binweaver.hpp"
+#include "internal.hpp"
 
 #include <algorithm>
 
@@ -48,12 +48,11 @@ public:
 
 private:
     static std::string detail_hex(std::span<const std::uint8_t> b) {
-        static constexpr char digits[] = "0123456789abcdef";
         std::string s;
         for (std::size_t i = 0; i < b.size() && i < 32; ++i) {
             if (i) s += ' ';
-            s += digits[b[i] >> 4];
-            s += digits[b[i] & 15];
+            s += detail::kHexDigits[b[i] >> 4];
+            s += detail::kHexDigits[b[i] & 15];
         }
         return s;
     }

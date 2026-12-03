@@ -1,48 +1,87 @@
 #include "binweaver/binweaver.hpp"
+#include "binweaver/version.hpp"
+#include "internal.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <iomanip>
 #include <sstream>
 
 namespace bw {
 namespace {
 
-std::string esc(std::string_view s) {
-    std::string o = "\"";
-    for (char ch : s) {
-        const auto c = static_cast<unsigned char>(ch);
-        if (c == '"') o += "\\\"";
+// Length of the well-formed UTF-8 sequence starting at s[i], or 0 (RFC 3629:
+// no overlong forms, no surrogates, nothing above U+10FFFF).
+std::size_t utf8_sequence(std::string_view s, std::size_t i) {
+    const auto at = [&](std::size_t k) { return static_cast<unsigned char>(s[k]); };
+    const unsigned char c = at(i);
+    std::size_t n;
+    unsigned char lo = 0x80, hi = 0xbf;  // allowed range of the second byte
+    if (c >= 0xc2 && c <= 0xdf) n = 2;
+    else if (c >= 0xe0 && c <= 0xef) {
+        n = 3;
+        if (c == 0xe0) lo = 0xa0;
+        if (c == 0xed) hi = 0x9f;
+    } else if (c >= 0xf0 && c <= 0xf4) {
+        n = 4;
+        if (c == 0xf0) lo = 0x90;
+        if (c == 0xf4) hi = 0x8f;
+    } else return 0;
+    if (s.size() - i < n || at(i + 1) < lo || at(i + 1) > hi) return 0;
+    for (std::size_t k = 2; k < n; ++k)
+        if ((at(i + k) & 0xc0) != 0x80) return 0;
+    return n;
+}
+
+// Quoted JSON string. Bytes that are not well-formed UTF-8 become U+FFFD so
+// the document stays valid whatever the file contains.
+void append_escaped(std::string& o, std::string_view s) {
+    o += '"';
+    for (std::size_t i = 0; i < s.size(); ++i) {
+        const auto c = static_cast<unsigned char>(s[i]);
+        if (c >= 0x80) {
+            if (const auto n = utf8_sequence(s, i)) {
+                o.append(s.substr(i, n));
+                i += n - 1;
+            } else {
+                o += "\xef\xbf\xbd";
+            }
+        } else if (c == '"') o += "\\\"";
         else if (c == '\\') o += "\\\\";
         else if (c == '\n') o += "\\n";
         else if (c == '\r') o += "\\r";
         else if (c == '\t') o += "\\t";
         else if (c < 32 || c == 0x7f) {
-            static constexpr char h[] = "0123456789abcdef";
             o += "\\u00";
-            o += h[c >> 4];
-            o += h[c & 15];
+            o += detail::kHexDigits[c >> 4];
+            o += detail::kHexDigits[c & 15];
         } else o += static_cast<char>(c);
     }
-    return o + "\"";
+    o += '"';
 }
 
 // Minimal streaming JSON writer: tracks whether a separator is needed.
 class Json {
 public:
-    explicit Json(std::ostringstream& o) : o_(o) {}
     Json& key(std::string_view k) {
         sep();
-        o_ << esc(k) << ": ";
+        append_escaped(out_, k);
+        out_ += ": ";
         pending_value_ = true;
         return *this;
     }
-    Json& str(std::string_view v) { return raw(esc(v)); }
+    Json& str(std::string_view v) {
+        sep();
+        append_escaped(out_, v);
+        return *this;
+    }
     Json& num(std::uint64_t v) { return raw(std::to_string(v)); }
     Json& snum(std::int64_t v) { return raw(std::to_string(v)); }
     Json& real(double v) {
-        std::ostringstream t;
-        t << std::fixed << std::setprecision(4) << v;
-        return raw(t.str());
+        // to_chars ignores the C locale, which Qt sets from the environment.
+        char buf[64];
+        const auto r = std::to_chars(buf, buf + sizeof buf, v, std::chars_format::fixed, 4);
+        return raw(std::string_view(buf, static_cast<std::size_t>(r.ptr - buf)));
     }
     Json& boolean(bool v) { return raw(v ? "true" : "false"); }
     Json& null() { return raw("null"); }
@@ -50,39 +89,45 @@ public:
     Json& end_object() { return close('}'); }
     Json& begin_array() { return open('['); }
     Json& end_array() { return close(']'); }
+    // The document followed by a newline.
+    std::string take() { return std::move(out_) + '\n'; }
 
 private:
-    Json& raw(const std::string& v) {
+    Json& raw(std::string_view v) {
         sep();
-        o_ << v;
+        out_ += v;
         return *this;
+    }
+    void newline() {
+        out_ += '\n';
+        out_.append(depth_.size() * 2, ' ');
     }
     void sep() {
         if (pending_value_) {
             pending_value_ = false;
             return;
         }
-        if (!first_.empty()) {
-            if (!first_.back()) o_ << ',';
-            first_.back() = false;
-            o_ << '\n' << std::string(first_.size() * 2, ' ');
+        if (!depth_.empty()) {
+            if (!depth_.back()) out_ += ',';
+            depth_.back() = false;
+            newline();
         }
     }
     Json& open(char c) {
         sep();
-        o_ << c;
-        first_.push_back(true);
+        out_ += c;
+        depth_.push_back(true);
         return *this;
     }
     Json& close(char c) {
-        const bool empty = first_.back();
-        first_.pop_back();
-        if (!empty) o_ << '\n' << std::string(first_.size() * 2, ' ');
-        o_ << c;
+        const bool empty = depth_.back();
+        depth_.pop_back();
+        if (!empty) newline();
+        out_ += c;
         return *this;
     }
-    std::ostringstream& o_;
-    std::vector<bool> first_;
+    std::string out_;
+    std::vector<bool> depth_;  // per open container: no element written yet
     bool pending_value_{};
 };
 
@@ -104,11 +149,17 @@ std::string pad(std::string s, std::size_t w) {
 
 } // namespace
 
+std::string json_quote(std::string_view s) {
+    std::string out;
+    append_escaped(out, s);
+    return out;
+}
+
 std::string json_report(const Analysis& a) {
-    std::ostringstream o;
-    Json j(o);
+    Json j;
     j.begin_object();
     j.key("schema_version").num(kJsonSchemaVersion);
+    j.key("binweaver_version").str(kVersion);
     j.key("path").str(a.path).key("file_size").num(a.file_size).key("sha256").str(a.sha256);
     j.key("format").str(format_name(a.format)).key("architecture").str(a.architecture).key("bitness").str(a.bitness);
     j.key("byte_order").str(a.byte_order).key("file_type").str(a.file_type);
@@ -241,14 +292,13 @@ std::string json_report(const Analysis& a) {
             .key("offset").num(d.offset).end_object();
     j.end_array();
     j.end_object();
-    o << '\n';
-    return o.str();
+    return j.take();
 }
 
 std::string text_report(const Analysis& a) {
     constexpr std::size_t kListLimit = 200;
     std::ostringstream o;
-    o << "BinWeaver report\n"
+    o << "BinWeaver " << kVersion << " report\n"
       << "File: " << a.path << "\nSize: " << a.file_size << " bytes\nSHA-256: " << a.sha256 << "\nFormat: "
       << format_name(a.format) << " (" << a.file_type << ")\nArchitecture: " << a.architecture << " / " << a.bitness
       << " / " << a.byte_order << "\nEntry point: " << hex(a.entry_point)
@@ -406,7 +456,7 @@ std::string html_report(const Analysis& a) {
     o << "<h1>" << html(a.path) << "</h1>\n<p class=\"note\">" << html(format_name(a.format)) << " · " << html(a.file_type)
       << " · " << html(a.architecture) << " · " << html(a.bitness) << " · " << a.file_size << " bytes · "
       << (a.structurally_valid ? "no structural errors" : "<span class=\"error\">structural errors</span>")
-      << "<br>Generated by BinWeaver. Structural analysis is not a malware verdict; signatures are not verified.</p>\n";
+      << "<br>Generated by BinWeaver " << kVersion << ". Structural analysis is not a malware verdict; signatures are not verified.</p>\n";
     {
         HtmlTable t(o, "Summary", {"Property", "Value"}, a.properties.size() + 3);
         t.row({"SHA-256", a.sha256});
@@ -476,8 +526,7 @@ std::string html_report(const Analysis& a) {
 }
 
 std::string json_report(const StructuralDiff& d) {
-    std::ostringstream o;
-    Json j(o);
+    Json j;
     j.begin_object();
     j.key("schema_version").num(kJsonSchemaVersion);
     j.key("path_a").str(d.path_a).key("path_b").str(d.path_b);
@@ -507,8 +556,7 @@ std::string json_report(const StructuralDiff& d) {
     for (const auto& c : d.caveats) j.str(c);
     j.end_array();
     j.end_object();
-    o << '\n';
-    return o.str();
+    return j.take();
 }
 
 std::string text_report(const StructuralDiff& d) {
@@ -534,6 +582,135 @@ std::string text_report(const StructuralDiff& d) {
     if (!d.caveats.empty()) {
         o << "\nWhat could not be compared reliably\n";
         for (const auto& c : d.caveats) o << "  * " << c << '\n';
+    }
+    return o.str();
+}
+
+} // namespace bw
+
+namespace bw {
+
+std::string sarif_report(const Analysis& a) {
+    // Rules: the catalogued codes that occur in this file, in catalog order.
+    std::vector<const DiagnosticInfo*> rules;
+    for (const auto& info : diagnostic_catalog())
+        if (std::any_of(a.diagnostics.begin(), a.diagnostics.end(), [&](const Diagnostic& d) { return d.code == info.code; }))
+            rules.push_back(&info);
+    auto level = [](Severity s) { return s == Severity::Error ? "error" : s == Severity::Warning ? "warning" : "note"; };
+    std::string uri = a.path;
+    std::replace(uri.begin(), uri.end(), '\\', '/');
+
+    Json j;
+    j.begin_object();
+    j.key("$schema").str("https://json.schemastore.org/sarif-2.1.0.json");
+    j.key("version").str("2.1.0");
+    j.key("runs").begin_array().begin_object();
+    j.key("tool").begin_object().key("driver").begin_object();
+    j.key("name").str("BinWeaver").key("version").str(kVersion);
+    j.key("rules").begin_array();
+    for (const auto* r : rules) {
+        j.begin_object().key("id").str(r->code);
+        j.key("shortDescription").begin_object().key("text").str(r->summary).end_object();
+        j.key("defaultConfiguration").begin_object().key("level").str(level(r->severity)).end_object();
+        j.end_object();
+    }
+    j.end_array().end_object().end_object();
+    j.key("artifacts").begin_array().begin_object();
+    j.key("location").begin_object().key("uri").str(uri).end_object();
+    j.key("length").num(a.file_size);
+    j.key("hashes").begin_object().key("sha-256").str(a.sha256).end_object();
+    j.end_object().end_array();
+    j.key("results").begin_array();
+    for (const auto& d : a.diagnostics) {
+        j.begin_object().key("ruleId").str(d.code).key("level").str(level(d.severity));
+        j.key("message").begin_object().key("text").str(d.message).end_object();
+        j.key("locations").begin_array().begin_object().key("physicalLocation").begin_object();
+        j.key("artifactLocation").begin_object().key("uri").str(uri).key("index").num(0).end_object();
+        j.key("region").begin_object().key("byteOffset").num(d.offset).end_object();
+        j.end_object().end_object().end_array();
+        j.end_object();
+    }
+    j.end_array();
+    j.end_object().end_array();
+    j.end_object();
+    return j.take();
+}
+
+} // namespace bw
+
+namespace bw {
+namespace {
+// File-derived text as a Markdown code span that cannot break out of a table
+// cell: non-printable bytes are escaped by printable(), and the two
+// characters that end a span or a cell are written as \x escapes too.
+std::string md(std::string_view raw) {
+    if (raw.empty()) return {};
+    std::string out = "`";
+    for (char ch : printable(raw)) {
+        if (ch == '`') out += "\\x60";
+        else if (ch == '|') out += "\\x7c";
+        else out += ch;
+    }
+    return out + '`';
+}
+} // namespace
+
+std::string markdown_report(const Analysis& a) {
+    constexpr std::size_t kListLimit = 200;
+    std::ostringstream o;
+    const auto slash = a.path.find_last_of("/\\");
+    o << "# BinWeaver report: " << md(slash == std::string::npos ? a.path : a.path.substr(slash + 1)) << "\n\n"
+      << "| | |\n|---|---|\n"
+      << "| Path | " << md(a.path) << " |\n"
+      << "| Size | " << a.file_size << " bytes |\n"
+      << "| SHA-256 | `" << a.sha256 << "` |\n"
+      << "| Format | " << format_name(a.format) << ", " << md(a.file_type) << " |\n"
+      << "| Architecture | " << md(a.architecture) << ", " << a.bitness << ", " << a.byte_order << " |\n"
+      << "| Entry point | `" << hex(a.entry_point) << "` |\n"
+      << "| Structural errors | " << (a.structurally_valid ? "none" : "yes, see diagnostics") << " |\n";
+    if (!a.properties.empty()) {
+        o << "\n## Properties\n\n| Property | Value |\n|---|---|\n";
+        for (const auto& [k, v] : a.properties) o << "| " << md(k) << " | " << md(v) << " |\n";
+    }
+    auto table = [&](const char* title, const std::vector<Section>& list) {
+        if (list.empty()) return;
+        o << "\n## " << title << "\n\n| Name | Kind | Offset | Size | Address | Flags | Entropy |\n"
+          << "|---|---|---:|---:|---:|---|---:|\n";
+        for (const auto& sec : list) {
+            std::ostringstream e;
+            if (sec.entropy) e << std::fixed << std::setprecision(2) << *sec.entropy;
+            o << "| " << md(sec.name) << " | " << sec.kind << " | `" << hex(sec.offset) << "` | `" << hex(sec.size)
+              << "` | `" << hex(sec.address) << "` | " << sec.flags_text << " | " << e.str() << " |\n";
+        }
+    };
+    table("Sections", a.sections);
+    table("Segments", a.segments);
+    if (!a.imports.empty()) {
+        o << "\n## Imports (" << a.imports.size() << ")\n\n| Library | Function |\n|---|---|\n";
+        for (std::size_t i = 0; i < a.imports.size() && i < kListLimit; ++i) {
+            const auto& imp = a.imports[i];
+            o << "| " << md(imp.library) << " | "
+              << (imp.ordinal ? "#" + std::to_string(*imp.ordinal) : md(imp.name)) << (imp.delayed ? " (delay-load)" : "")
+              << " |\n";
+        }
+        if (a.imports.size() > kListLimit) o << "\n" << a.imports.size() - kListLimit << " more imports not shown.\n";
+    }
+    if (!a.exports.empty()) {
+        o << "\n## Exports (" << a.exports.size() << ")\n\n| Ordinal | Name | RVA | Forwarder |\n|---:|---|---:|---|\n";
+        for (std::size_t i = 0; i < a.exports.size() && i < kListLimit; ++i) {
+            const auto& e = a.exports[i];
+            o << "| " << e.ordinal << " | " << md(e.name) << " | `" << hex(e.rva) << "` | " << md(e.forwarder) << " |\n";
+        }
+        if (a.exports.size() > kListLimit) o << "\n" << a.exports.size() - kListLimit << " more exports not shown.\n";
+    }
+    o << "\n## Diagnostics (" << a.diagnostics.size() << ")\n\n";
+    if (a.diagnostics.empty()) {
+        o << "None.\n";
+    } else {
+        o << "| Severity | Code | Offset | Message |\n|---|---|---:|---|\n";
+        for (const auto& d : a.diagnostics)
+            o << "| " << severity_name(d.severity) << " | `" << d.code << "` | `" << hex(d.offset) << "` | "
+              << md(d.message) << " |\n";
     }
     return o.str();
 }

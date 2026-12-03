@@ -483,3 +483,58 @@ TEST_CASE("core.strings.matches_reference") {
         if (want.size() > 7) CHECK(cut.truncated);
     }
 }
+
+TEST_CASE("core.other_formats") {
+    auto detected = [](std::vector<std::uint8_t> b) {
+        b.resize(64);
+        const auto a = analyze(FileImage::from_bytes(std::move(b)));
+        const auto* p = a.property("Detected format");
+        return p ? *p : std::string();
+    };
+    CHECK_EQ(detected({0xcf, 0xfa, 0xed, 0xfe}), std::string("Mach-O 64-bit"));
+    CHECK_EQ(detected({0xca, 0xfe, 0xba, 0xbe, 0, 0, 0, 2}), std::string("Mach-O universal binary"));
+    CHECK_EQ(detected({0xca, 0xfe, 0xba, 0xbe, 0, 0, 0, 61}), std::string("Java class file"));
+    CHECK_EQ(detected({0, 'a', 's', 'm', 1, 0, 0, 0}), std::string("WebAssembly module"));
+    CHECK_EQ(detected({'P', 'K', 3, 4}).rfind("ZIP archive", 0), 0u);
+    CHECK_EQ(detected({0x1f, 0x8b, 8}), std::string("gzip data"));
+    CHECK_EQ(detected({'h', 'e', 'l', 'l', 'o'}), std::string());
+    CHECK_EQ(detected({}), std::string());
+}
+
+TEST_CASE("core.hex") {
+    CHECK_EQ(hex(0), std::string("0x0"));
+    CHECK_EQ(hex(0xab), std::string("0xab"));
+    CHECK_EQ(hex(0x1000), std::string("0x1000"));
+    CHECK_EQ(hex(~std::uint64_t{0}), std::string("0xffffffffffffffff"));
+}
+
+TEST_CASE("core.markdown_report_escapes") {
+    // A section name with Markdown table and code-span delimiters.
+    Analysis a;
+    a.path = "dir/evil|`name`.bin";
+    Section s;
+    s.name = "a|b`c";
+    a.sections.push_back(s);
+    const auto md = markdown_report(a);
+    CHECK(md.find(R"(# BinWeaver report: `evil\x7c\x60name\x60.bin`)") != std::string::npos);
+    CHECK(md.find(R"(| `a\x7cb\x60c` |)") != std::string::npos);
+    CHECK(md.find("a|b") == std::string::npos);
+}
+
+TEST_CASE("core.json_utf8") {
+    auto path_in_json = [](std::string path) {
+        Analysis a;
+        a.path = std::move(path);
+        const auto j = json_report(a);
+        const auto at = j.find("\"path\": \"") + 9;
+        return j.substr(at, j.find('"', at) - at);
+    };
+    const std::string replacement = "\xef\xbf\xbd";
+    CHECK_EQ(path_in_json("caf\xc3\xa9"), std::string("caf\xc3\xa9"));            // valid 2-byte sequence kept
+    CHECK_EQ(path_in_json("\xe2\x82\xac"), std::string("\xe2\x82\xac"));          // valid 3-byte sequence kept
+    CHECK_EQ(path_in_json("\xf0\x9f\x98\x80"), std::string("\xf0\x9f\x98\x80"));  // valid 4-byte sequence kept
+    CHECK_EQ(path_in_json("a\xff" "b"), "a" + replacement + "b");                 // never valid
+    CHECK_EQ(path_in_json("\xc0\xaf"), replacement + replacement);                // overlong '/'
+    CHECK_EQ(path_in_json("\xed\xa0\x80"), replacement + replacement + replacement);  // surrogate
+    CHECK_EQ(path_in_json("\xe2\x82"), replacement + replacement);                // truncated
+}

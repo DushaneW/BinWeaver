@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
-project(BinWeaver VERSION 0.7.0 LANGUAGES CXX)
+project(BinWeaver VERSION 0.8.0 LANGUAGES CXX)
+
+include(GNUInstallDirs)
 
 option(BINWEAVER_BUILD_GUI "Build the Qt 6 desktop UI" OFF)
 option(BINWEAVER_BUILD_TESTS "Build tests" ON)
@@ -21,6 +23,8 @@ endif()
 function(binweaver_warnings target)
   if(MSVC)
     target_compile_options(${target} PRIVATE /W4 /permissive- /utf-8)
+    # getenv/fopen are fine here; the _s variants are not portable.
+    target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
     if(BINWEAVER_WERROR)
       target_compile_options(${target} PRIVATE /WX)
     endif()
@@ -50,7 +54,14 @@ add_library(binweaver_core
   src/pe.cpp
   src/report.cpp
   src/rules.cpp)
-target_include_directories(binweaver_core PUBLIC include)
+configure_file(include/binweaver/version.hpp.in ${PROJECT_BINARY_DIR}/include/binweaver/version.hpp @ONLY)
+target_include_directories(binweaver_core PUBLIC
+  $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+  $<BUILD_INTERFACE:${PROJECT_BINARY_DIR}/include>
+  $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+set_target_properties(binweaver_core PROPERTIES EXPORT_NAME core)
+add_library(BinWeaver::core ALIAS binweaver_core)
+
 binweaver_warnings(binweaver_core)
 
 add_executable(binweaver-cli src/cli.cpp)
@@ -93,6 +104,21 @@ if(BINWEAVER_BUILD_GUI)
   target_link_libraries(binweaver PRIVATE binweaver_gui)
   binweaver_warnings(binweaver)
 endif()
+
+install(TARGETS binweaver_core EXPORT BinWeaverTargets
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(TARGETS binweaver-cli RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(DIRECTORY include/binweaver DESTINATION ${CMAKE_INSTALL_INCLUDEDIR} FILES_MATCHING PATTERN "*.hpp")
+install(FILES ${PROJECT_BINARY_DIR}/include/binweaver/version.hpp DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/binweaver)
+install(EXPORT BinWeaverTargets NAMESPACE BinWeaver:: DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/BinWeaver)
+include(CMakePackageConfigHelpers)
+configure_package_config_file(cmake/BinWeaverConfig.cmake.in ${PROJECT_BINARY_DIR}/BinWeaverConfig.cmake
+                              INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/BinWeaver)
+write_basic_package_version_file(${PROJECT_BINARY_DIR}/BinWeaverConfigVersion.cmake COMPATIBILITY SameMinorVersion)
+install(FILES ${PROJECT_BINARY_DIR}/BinWeaverConfig.cmake ${PROJECT_BINARY_DIR}/BinWeaverConfigVersion.cmake
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/BinWeaver)
 
 if(BINWEAVER_BUILD_TESTS)
   enable_testing()

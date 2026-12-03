@@ -7,12 +7,21 @@
 
 #include <algorithm>
 #include <array>
+#include <charconv>
 
 namespace bw::detail {
 namespace {
 
 constexpr double kHighEntropy = 7.2;  // bits/byte; compressed or encrypted data is typically > 7.5
+// Overlays are often already-compressed archives, so they need a higher bar.
+constexpr double kHighEntropyOverlay = 7.5;
 constexpr std::uint64_t kMinEntropySample = 1024;
+
+std::string two_decimals(double v) {
+    char buf[32];
+    const auto r = std::to_chars(buf, buf + sizeof buf, v, std::chars_format::fixed, 2);
+    return std::string(buf, r.ptr);
+}
 
 struct PackerName {
     const char* section;
@@ -27,6 +36,29 @@ constexpr std::array<PackerName, 16> kPackerSections = {{{"UPX0", "UPX"}, {"UPX1
                                                          {".vmp0", "VMProtect"}, {".vmp1", "VMProtect"},
                                                          {".enigma1", "Enigma Protector"}, {"PEC2", "PECompact"}}};
 
+// "PE" when the bytes start with an MZ header whose e_lfanew points at a PE
+// signature inside them, "ELF" for an ELF identification, else nullptr.
+const char* embedded_executable(std::span<const std::uint8_t> b) {
+    const ByteView v(b);
+    if (b.size() >= 4 && b[0] == 0x7f && b[1] == 'E' && b[2] == 'L' && b[3] == 'F') return "ELF";
+    if (b.size() < 0x40 || b[0] != 'M' || b[1] != 'Z') return nullptr;
+    const auto lfanew = v.u32(0x3c);
+    const auto sig = lfanew ? v.u32(*lfanew) : std::nullopt;
+    return sig && *sig == 0x00004550 ? "PE" : nullptr;
+}
+
+std::span<const std::uint8_t> file_range(const FileImage& f, std::uint64_t offset, std::uint64_t size) {
+    if (!f.contains(offset, size)) return {};
+    return f.bytes().subspan(static_cast<std::size_t>(offset), static_cast<std::size_t>(size));
+}
+
+void check_code_entropy(Analysis& a, const Section& s) {
+    if (s.entropy && *s.entropy > kHighEntropy && s.size >= kMinEntropySample)
+        diag(a, "heur.section.high_entropy_code",
+             "Executable section '" + s.name + "' has entropy " + two_decimals(*s.entropy) +
+                 " bits/byte (compressed or encrypted code).", s.offset);
+}
+
 void pe_heuristics(const FileImage& f, Analysis& a) {
     constexpr std::uint64_t kExec = 0x20000000, kWrite = 0x80000000;
     for (const auto& s : a.sections) {
@@ -38,10 +70,11 @@ void pe_heuristics(const FileImage& f, Analysis& a) {
             diag(a, "heur.section.virtual_only_code",
                  "Executable section '" + s.name + "' has no file data but " + hex(s.virtual_size) +
                      " bytes in memory (typical target of an unpacking stub).", s.offset);
-        if (exec && s.entropy && *s.entropy > kHighEntropy && s.size >= kMinEntropySample)
-            diag(a, "heur.section.high_entropy_code",
-                 "Executable section '" + s.name + "' has entropy " + std::to_string(*s.entropy).substr(0, 4) +
-                     " bits/byte (compressed or encrypted code).", s.offset);
+        if (exec) check_code_entropy(a, s);
+        // The parser names empty sections "<unnamed>" and escapes other bytes as \xNN.
+        if (s.name == "<unnamed>" || s.name.find("\\x") != std::string::npos)
+            diag(a, "heur.section.unusual_name",
+                 "Section " + std::to_string(s.index) + " has an empty or non-printable name '" + s.name + "'.", s.offset);
         for (const auto& p : kPackerSections)
             if (s.name == p.section)
                 diag(a, "heur.section.packer_name",
@@ -69,11 +102,22 @@ void pe_heuristics(const FileImage& f, Analysis& a) {
     for (const auto& r : a.structures)
         if (r.kind == "overlay" && r.size >= 4096 && f.contains(r.offset, r.size)) {
             const double e = entropy(f.bytes().subspan(static_cast<std::size_t>(r.offset), static_cast<std::size_t>(r.size)));
-            if (e > 7.5)
+            if (e > kHighEntropyOverlay)
                 diag(a, "heur.overlay.high_entropy",
-                     "Overlay of " + hex(r.size) + " bytes has entropy " + std::to_string(e).substr(0, 4) +
+                     "Overlay of " + hex(r.size) + " bytes has entropy " + two_decimals(e) +
                          " (appended compressed or encrypted data, e.g. an installer payload).", r.offset);
         }
+    for (const auto& r : a.structures)
+        if (r.kind == "overlay")
+            if (const char* kind = embedded_executable(file_range(f, r.offset, r.size)))
+                diag(a, "heur.overlay.embedded_executable",
+                     std::string("Overlay starts with a ") + kind + " image (dropper or self-extracting archive).",
+                     r.offset);
+    for (const auto& r : a.resources)
+        if (r.offset)
+            if (const char* kind = embedded_executable(file_range(f, *r.offset, r.size)))
+                diag(a, "heur.resource.embedded_executable",
+                     "Resource " + r.type + "/" + r.name + " contains a " + kind + " image.", *r.offset);
     if (const auto* tls = a.property("TLS callbacks"); tls && *tls != "0")
         diag(a, "heur.tls.callbacks", "TLS callbacks run before the entry point: " + *tls + ".");
 }
@@ -83,11 +127,30 @@ void elf_heuristics(Analysis& a) {
         if (s.kind == "PT_LOAD" && (s.flags & 1) && (s.flags & 2))
             diag(a, "heur.segment.writable_executable", s.name + " is mapped writable and executable.", s.offset);
     for (const auto& s : a.sections)
-        if ((s.flags & 4) && s.entropy && *s.entropy > kHighEntropy && s.size >= kMinEntropySample)
-            diag(a, "heur.section.high_entropy_code",
-                 "Executable section '" + s.name + "' has entropy " + std::to_string(*s.entropy).substr(0, 4) +
-                     " bits/byte (compressed or encrypted code).", s.offset);
+        if (s.flags & 4) check_code_entropy(a, s);  // SHF_EXECINSTR
+    // The loader resolves relative and empty search path entries against the
+    // current directory, so whoever controls it can supply the library.
+    for (const char* key : {"RPATH", "RUNPATH"}) {
+        const auto* paths = a.property(key);
+        if (!paths) continue;
+        std::size_t start = 0;
+        while (start <= paths->size()) {
+            const auto end = std::min(paths->find(':', start), paths->size());
+            const std::string entry = paths->substr(start, end - start);
+            if (entry.empty() || (entry[0] != '/' && entry.rfind("$ORIGIN", 0) != 0 && entry.rfind("${ORIGIN}", 0) != 0)) {
+                diag(a, "heur.elf.relative_search_path",
+                     std::string(key) + " entry '" + entry + "' is relative to the current directory.");
+                break;
+            }
+            start = end + 1;
+        }
+    }
+    for (const char* key : {"Audit libraries", "Dependency audit libraries"})
+        if (const auto* libs = a.property(key))
+            diag(a, "heur.elf.audit_library",
+                 std::string(key) + " '" + *libs + "' are loaded into the process before its own code (rtld-audit).");
     if (const auto* stack = a.property("Stack"); stack && stack->rfind("executable", 0) == 0)
+
         diag(a, "heur.stack.executable", "PT_GNU_STACK requests an executable stack.");
     if ((a.file_type == "Executable" || a.file_type.find("PIE") != std::string::npos) && a.sections.empty() &&
         !a.segments.empty())

@@ -8,6 +8,8 @@
 
 namespace bw::detail {
 
+inline constexpr char kHexDigits[] = "0123456789abcdef";
+
 // Appends a diagnostic whose severity comes from the catalog. Error-severity
 // diagnostics clear Analysis::structurally_valid.
 void diag(Analysis&, std::string_view code, std::string message, std::uint64_t offset = 0);

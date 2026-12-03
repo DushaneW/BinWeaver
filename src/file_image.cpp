@@ -51,9 +51,8 @@ std::unique_ptr<FileImage::Mapping> map_file(const std::filesystem::path& path, 
     if (size == 0 || size > static_cast<std::uint64_t>(std::numeric_limits<std::size_t>::max())) return nullptr;
     auto m = std::make_unique<FileImage::Mapping>();
 #ifdef _WIN32
-    // FILE_SHARE_WRITE is deliberately not granted: while mapped, other
-    // processes cannot open the file for writing, which prevents the view
-    // from changing underneath the parser.
+    // No FILE_SHARE_WRITE: while mapped, nobody can open the file for
+    // writing, so the view cannot change underneath the parser.
     m->file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
                           FILE_ATTRIBUTE_NORMAL, nullptr);
     if (m->file == INVALID_HANDLE_VALUE) return nullptr;
@@ -76,6 +75,13 @@ std::unique_ptr<FileImage::Mapping> map_file(const std::filesystem::path& path, 
     return m;
 }
 
+// Windows formats system_category() messages in the user's language and ANSI
+// code page, which is not UTF-8. The generic errc text is plain English.
+std::string error_text(const std::error_code& ec) {
+    const auto cond = ec.default_error_condition();
+    return cond.category() == std::generic_category() ? cond.message() : ec.message();
+}
+
 } // namespace
 
 FileImage::FileImage(FileImage&&) noexcept = default;
@@ -85,12 +91,12 @@ FileImage::~FileImage() = default;
 std::optional<FileImage> FileImage::open(const std::filesystem::path& p, std::string& e, std::uint64_t cap, Mode mode) {
     std::error_code ec;
     if (!std::filesystem::is_regular_file(p, ec)) {
-        e = ec ? "cannot stat file: " + ec.message() : "not a regular file";
+        e = ec ? "cannot stat file: " + error_text(ec) : "not a regular file";
         return std::nullopt;
     }
     const auto n = std::filesystem::file_size(p, ec);
     if (ec) {
-        e = "cannot stat file: " + ec.message();
+        e = "cannot stat file: " + error_text(ec);
         return std::nullopt;
     }
     if (n > cap || n > static_cast<std::uint64_t>(std::numeric_limits<std::size_t>::max())) {

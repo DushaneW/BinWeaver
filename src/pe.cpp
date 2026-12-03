@@ -1,5 +1,5 @@
-// PE/COFF image parser. References: Microsoft "PE Format" specification;
-// loader behaviour noted where BinWeaver deliberately mirrors it.
+// PE/COFF image parser. Reference: Microsoft "PE Format" specification.
+// Comments note where the parser follows the Windows loader instead.
 #include "internal.hpp"
 
 #include <algorithm>
@@ -30,11 +30,19 @@ const char* machine_name(std::uint16_t m) {
     case 0x8664: return "x86-64";
     case 0xaa64: return "ARM64";
     case 0xa641: return "ARM64EC";
+    case 0xa64e: return "ARM64X";
     case 0x1c0: return "ARM";
     case 0x1c4: return "ARMv7 (Thumb-2)";
     case 0x200: return "IA-64";
     case 0x5032: return "RISC-V 32";
     case 0x5064: return "RISC-V 64";
+    case 0x5128: return "RISC-V 128";
+    case 0x6232: return "LoongArch 32";
+    case 0x6264: return "LoongArch 64";
+    case 0x1a2: return "Hitachi SH3";
+    case 0x1a6: return "Hitachi SH4";
+    case 0x166: return "MIPS R4000";
+    case 0x1f0: return "PowerPC";
     case 0xebc: return "EFI byte code";
     default: return nullptr;
     }
@@ -54,6 +62,50 @@ const char* subsystem_name(std::uint16_t s) {
     case 13: return "EFI ROM";
     case 14: return "Xbox";
     case 16: return "Windows boot application";
+    case 17: return "Xbox code catalog";
+    default: return nullptr;
+    }
+}
+
+// Container formats installers and droppers commonly append as an overlay,
+// recognised by their first bytes.
+const char* overlay_format(std::span<const std::uint8_t> b) {
+    auto starts = [&](std::initializer_list<std::uint8_t> magic) {
+        return b.size() >= magic.size() && std::equal(magic.begin(), magic.end(), b.begin());
+    };
+    if (starts({'P', 'K', 3, 4})) return "ZIP archive";
+    if (starts({'7', 'z', 0xbc, 0xaf, 0x27, 0x1c})) return "7-Zip archive";
+    if (starts({'R', 'a', 'r', '!', 0x1a, 0x07})) return "RAR archive";
+    if (starts({'M', 'S', 'C', 'F'})) return "Microsoft cabinet";
+    if (starts({0x1f, 0x8b})) return "gzip data";
+    if (starts({0x7f, 'E', 'L', 'F'})) return "ELF image";
+    if (starts({'M', 'Z'})) return "MZ executable";
+    return nullptr;
+}
+
+// IMAGE_DEBUG_TYPE_* (winnt.h).
+const char* debug_type_name(std::uint32_t t) {
+    switch (t) {
+    case 1: return "COFF";
+    case 2: return "CodeView";
+    case 3: return "FPO";
+    case 4: return "Misc";
+    case 5: return "Exception";
+    case 6: return "Fixup";
+    case 7: return "OMAP to source";
+    case 8: return "OMAP from source";
+    case 9: return "Borland";
+    case 10: return "Reserved10";
+    case 11: return "CLSID";
+    case 12: return "VC feature";
+    case 13: return "POGO";
+    case 14: return "ILTCG";
+    case 15: return "MPX";
+    case 16: return "Repro";
+    case 17: return "Embedded portable PDB";
+    case 19: return "PDB checksum";
+    case 20: return "Ex DLL characteristics";
+    case 21: return "PerfMap";
     default: return nullptr;
     }
 }
@@ -772,11 +824,8 @@ void PeParser::parse_debug(const Directory& d) {
         auto e = rva_record(d.address + i * 28, 28);
         if (!e) break;
         const auto type = e->u32(12), size = e->u32(16), pointer = e->u32(24);
-        std::string type_name = type == 2 ? "CodeView" : type == 1 ? "COFF" : type == 3 ? "FPO" : type == 4 ? "Misc"
-                              : type == 5 ? "Exception" : type == 6 ? "Fixup" : type == 9 ? "Borland" : type == 11 ? "CLSID"
-                              : type == 12 ? "VC feature" : type == 13 ? "POGO" : type == 14 ? "ILTCG" : type == 15 ? "MPX"
-                              : type == 16 ? "Repro" : type == 17 ? "Embedded portable PDB" : type == 19 ? "PDB checksum"
-                              : type == 20 ? "Ex DLL characteristics" : "type " + std::to_string(type);
+        const char* known = debug_type_name(type);
+        std::string type_name = known ? known : "type " + std::to_string(type);
         DebugEntry entry{type, type_name, e->u32(4), size, e->u32(20), pointer, {}};
         if (size && pointer) {
             if (!f_.contains(pointer, size)) {
@@ -1387,6 +1436,8 @@ void PeParser::find_overlay() {
     if (overlay_end > end) {
         a_.structures.push_back({"Overlay", "overlay", end, overlay_end - end});
         add_property(a_, "Overlay", hex(overlay_end - end) + " bytes at " + hex(end));
+        if (auto head = ByteView(f_.bytes()).slice(end, std::min<std::uint64_t>(overlay_end - end, 8)))
+            if (const char* kind = overlay_format(*head)) add_property(a_, "Overlay format", kind);
         diag(a_, "pe.overlay", "Data after the last section is not mapped by the loader (overlay).", end);
     }
 }

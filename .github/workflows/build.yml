@@ -1,6 +1,13 @@
 name: Build and test
 on: [push, pull_request, workflow_dispatch]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   linux-core:
     name: Linux ${{ matrix.compiler }} ${{ matrix.build_type }}
@@ -14,6 +21,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cmake -S . -B build -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DBINWEAVER_BUILD_BENCH=ON
+      - run: cmake --build build --parallel
+      - run: ctest --test-dir build --output-on-failure
+      - name: docs/DIAGNOSTICS.md matches the catalog
+        if: matrix.compiler == 'gcc'
+        run: |
+          python3 tools/gen_diagnostics_doc.py build/binweaver-cli docs/DIAGNOSTICS.md
+          git diff --exit-code docs/DIAGNOSTICS.md
+      - name: Install and build examples/find_package against it
+        run: |
+          cmake --install build --prefix "$PWD/install"
+          cmake -S examples/find_package -B consumer -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} -DCMAKE_PREFIX_PATH="$PWD/install"
+          cmake --build consumer
+          ./consumer/binweaver-summary tests/corpus/elf/clean-elf64le.so
+
+  macos:
+    name: macOS AppleClang
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBINWEAVER_BUILD_BENCH=ON
       - run: cmake --build build --parallel
       - run: ctest --test-dir build --output-on-failure
 
@@ -39,6 +66,9 @@ jobs:
       - run: |
           mkdir -p work && cp -r tests/corpus/* work/
           ./build/fuzz/binweaver-fuzz -max_total_time=300 -max_len=65536 -timeout=10 -rss_limit_mb=2048 work/pe work/elf work/misc
+      - run: |
+          mkdir -p work/rules && cp examples/rules/*.rules work/rules/
+          ./build/fuzz/binweaver-fuzz-rules -max_total_time=60 -max_len=8192 -timeout=10 work/rules
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
@@ -50,7 +80,7 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
-      - run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DBINWEAVER_BUILD_BENCH=ON
+      - run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DBINWEAVER_BUILD_BENCH=ON -DBINWEAVER_WERROR=ON
       - run: cmake --build build --config Release --parallel
       - run: ctest --test-dir build -C Release --output-on-failure
 

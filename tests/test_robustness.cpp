@@ -121,7 +121,10 @@ Analysis exercise(const fixtures::Bytes& bytes) {
     const auto f = FileImage::from_bytes(bytes, "mutant");
     auto a = analyze(f);
     CHECK(JsonValidator(json_report(a)).valid());
+    CHECK(JsonValidator(sarif_report(a)).valid());
     (void)text_report(a);
+    (void)html_report(a);
+    (void)markdown_report(a);
     for (const auto& d : a.diagnostics) {
         if (!find_diagnostic(d.code)) {
             CHECK(find_diagnostic(d.code) != nullptr);
@@ -169,7 +172,12 @@ std::string slurp(const std::filesystem::path& p) {
 } // namespace
 
 TEST_CASE("robust.json_is_valid") {
-    for (const auto& s : seeds()) CHECK(JsonValidator(json_report(analyze(FileImage::from_bytes(s)))).valid());
+    for (const auto& s : seeds()) {
+        const auto a = analyze(FileImage::from_bytes(s));
+        CHECK(JsonValidator(json_report(a)).valid());
+        CHECK(JsonValidator(sarif_report(a)).valid());
+    }
+
     CHECK(JsonValidator("{\"a\": [1, 2.5, -3e2, true, null, \"x\\u0001\"]}").valid());
     CHECK(!JsonValidator("{\"a\": [1, 2,]}").valid());
     CHECK(!JsonValidator("{\"a\": \"\x01\"}").valid());

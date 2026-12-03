@@ -8,6 +8,7 @@ of every table, Module name, Assembly name/version/culture, AssemblyRef
 name/version/culture/public-key token (when stored as a token), and ModuleRef
 names. Files dnfile cannot parse, or that have no CLR header, are skipped.
 """
+import argparse
 import json
 import os
 import subprocess
@@ -100,14 +101,18 @@ def compare(cli, path, verbose):
     return issues
 
 
+def parse_args():
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("cli", help="path to binweaver-cli")
+    p.add_argument("inputs", nargs="+", help="files or directories to compare")
+    p.add_argument("--limit", type=int, default=0, help="stop after N files (0 = no limit)")
+    p.add_argument("--verbose", action="store_true")
+    return p.parse_args()
+
+
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    limit = 0
-    if "--limit" in sys.argv:
-        limit = int(sys.argv[sys.argv.index("--limit") + 1])
-        args.remove(str(limit))
-    verbose = "--verbose" in sys.argv
-    cli, inputs = args[0], args[1:]
+    args = parse_args()
+    cli, inputs, limit, verbose = args.cli, args.inputs, args.limit, args.verbose
     compared = differing = skipped = 0
     for f in files_in(inputs, limit):
         issues = compare(cli, f, verbose)

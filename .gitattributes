@@ -1,2 +1,7 @@
 * text=auto eol=lf
 *.bin binary
+tests/corpus/** binary
+*.exe binary
+*.dll binary
+*.so binary
+*.ico binary

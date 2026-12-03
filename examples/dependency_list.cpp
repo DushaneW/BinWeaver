@@ -1,5 +1,6 @@
 // Prints the libraries a PE or ELF file depends on, with the number of
-// symbols imported from each (PE) or the DT_NEEDED order (ELF):
+// symbols imported from each (PE), or the DT_NEEDED entries in order and the
+// library search paths (ELF):
 //   binweaver-deps app.exe
 #include "binweaver/binweaver.hpp"
 
@@ -24,6 +25,8 @@ int main(int argc, char** argv) {
     } else if (a.format == bw::Format::ELF) {
         for (const auto& d : a.dynamic)
             if (d.tag == 1) std::printf("%s\n", d.text.c_str());
+        // DT_RPATH is ignored by the loader when DT_RUNPATH is present, but both are shown.
+        if (const auto* rpath = a.property("RPATH")) std::printf("RPATH: %s\n", rpath->c_str());
         if (const auto* runpath = a.property("RUNPATH")) std::printf("RUNPATH: %s\n", runpath->c_str());
     }
     for (const auto& d : a.diagnostics)

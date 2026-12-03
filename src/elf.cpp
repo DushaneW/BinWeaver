@@ -15,7 +15,32 @@ constexpr std::uint32_t PT_LOAD = 1, PT_DYNAMIC = 2, PT_INTERP = 3, PT_NOTE = 4,
                         PT_GNU_RELRO = 0x6474e552;
 constexpr std::uint16_t SHN_UNDEF = 0, SHN_LORESERVE = 0xff00, SHN_XINDEX = 0xffff, PN_XNUM = 0xffff;
 
-std::string section_type_name(std::uint32_t t) {
+// Processor-specific section types (SHT_LOPROC..SHT_HIPROC) depend on e_machine.
+const char* processor_section_type(std::uint16_t machine, std::uint32_t t) {
+    switch (machine) {
+    case 40:
+        return t == 0x70000001 ? "SHT_ARM_EXIDX" : t == 0x70000002 ? "SHT_ARM_PREEMPTMAP"
+             : t == 0x70000003 ? "SHT_ARM_ATTRIBUTES" : nullptr;
+    case 62: return t == 0x70000001 ? "SHT_X86_64_UNWIND" : nullptr;
+    case 183: return t == 0x70000003 ? "SHT_AARCH64_ATTRIBUTES" : nullptr;
+    case 243: return t == 0x70000003 ? "SHT_RISCV_ATTRIBUTES" : nullptr;
+    case 8: return t == 0x7000002a ? "SHT_MIPS_ABIFLAGS" : nullptr;
+    default: return nullptr;
+    }
+}
+
+const char* processor_segment_type(std::uint16_t machine, std::uint32_t t) {
+    switch (machine) {
+    case 40: return t == 0x70000001 ? "PT_ARM_EXIDX" : nullptr;
+    case 183: return t == 0x70000002 ? "PT_AARCH64_MEMTAG_MTE" : nullptr;
+    case 243: return t == 0x70000003 ? "PT_RISCV_ATTRIBUTES" : nullptr;
+    case 8: return t == 0x70000000 ? "PT_MIPS_REGINFO" : t == 0x70000003 ? "PT_MIPS_ABIFLAGS" : nullptr;
+    default: return nullptr;
+    }
+}
+
+std::string section_type_name(std::uint16_t machine, std::uint32_t t) {
+    if (const char* name = processor_section_type(machine, t)) return name;
     switch (t) {
     case 0: return "SHT_NULL";
     case 1: return "SHT_PROGBITS";
@@ -35,8 +60,19 @@ std::string section_type_name(std::uint32_t t) {
     case 17: return "SHT_GROUP";
     case 18: return "SHT_SYMTAB_SHNDX";
     case 19: return "SHT_RELR";
+    case 0x60000001: return "SHT_ANDROID_REL";
+    case 0x60000002: return "SHT_ANDROID_RELA";
+    case 0x6fff4c01: return "SHT_LLVM_LINKER_OPTIONS";
+    case 0x6fff4c03: return "SHT_LLVM_ADDRSIG";
+    case 0x6fff4c04: return "SHT_LLVM_DEPENDENT_LIBRARIES";
+    case 0x6fff4c09: return "SHT_LLVM_CALL_GRAPH_PROFILE";
+    case 0x6fff4c0a: return "SHT_LLVM_BB_ADDR_MAP";
+    case 0x6fffff00: return "SHT_ANDROID_RELR";
+    case 0x6ffffff4: return "SHT_GNU_SFRAME";
     case 0x6ffffff5: return "SHT_GNU_ATTRIBUTES";
     case 0x6ffffff6: return "SHT_GNU_HASH";
+    case 0x6ffffff7: return "SHT_GNU_LIBLIST";
+    case 0x6ffffff8: return "SHT_CHECKSUM";
     case 0x6ffffffd: return "SHT_GNU_verdef";
     case 0x6ffffffe: return "SHT_GNU_verneed";
     case 0x6fffffff: return "SHT_GNU_versym";
@@ -47,7 +83,8 @@ std::string section_type_name(std::uint32_t t) {
     }
 }
 
-std::string segment_type_name(std::uint32_t t) {
+std::string segment_type_name(std::uint16_t machine, std::uint32_t t) {
+    if (const char* name = processor_segment_type(machine, t)) return name;
     switch (t) {
     case 0: return "PT_NULL";
     case 1: return "PT_LOAD";
@@ -61,6 +98,12 @@ std::string segment_type_name(std::uint32_t t) {
     case 0x6474e551: return "PT_GNU_STACK";
     case 0x6474e552: return "PT_GNU_RELRO";
     case 0x6474e553: return "PT_GNU_PROPERTY";
+    case 0x6474e554: return "PT_GNU_SFRAME";
+    case 0x65a3dbe6: return "PT_OPENBSD_RANDOMIZE";
+    case 0x65a3dbe7: return "PT_OPENBSD_WXNEEDED";
+    case 0x65a41be6: return "PT_OPENBSD_BOOTDATA";
+    case 0x6ffffffa: return "PT_SUNWBSS";
+    case 0x6ffffffb: return "PT_SUNWSTACK";
     default:
         if (t >= 0x70000000 && t <= 0x7fffffff) return "PT_LOPROC+" + hex(t - 0x70000000);
         if (t >= 0x60000000 && t <= 0x6fffffff) return "PT_LOOS+" + hex(t - 0x60000000);
@@ -72,18 +115,34 @@ const char* machine_name(std::uint16_t m) {
     switch (m) {
     case 2: return "SPARC";
     case 3: return "x86";
+    case 4: return "Motorola 68000";
     case 8: return "MIPS";
+    case 10: return "MIPS RS3000 LE";
+    case 15: return "PA-RISC";
+    case 18: return "SPARC32PLUS";
     case 20: return "PowerPC";
     case 21: return "PowerPC64";
     case 22: return "S390";
     case 40: return "ARM";
+    case 42: return "SuperH";
     case 43: return "SPARC V9";
     case 50: return "IA-64";
     case 62: return "x86-64";
+    case 83: return "AVR";
+    case 92: return "OpenRISC";
+    case 94: return "Xtensa";
+    case 105: return "MSP430";
+    case 106: return "Blackfin";
+    case 164: return "Hexagon";
     case 183: return "AArch64";
+    case 190: return "CUDA";
+    case 220: return "Z80";
+    case 224: return "AMDGPU";
     case 243: return "RISC-V";
     case 247: return "BPF";
+    case 252: return "C-SKY";
     case 258: return "LoongArch";
+    case 0x9026: return "Alpha";
     default: return nullptr;
     }
 }
@@ -96,30 +155,85 @@ std::string dynamic_tag_name(std::int64_t t) {
         {20, "PLTREL"}, {21, "DEBUG"}, {22, "TEXTREL"}, {23, "JMPREL"}, {24, "BIND_NOW"}, {25, "INIT_ARRAY"},
         {26, "FINI_ARRAY"}, {27, "INIT_ARRAYSZ"}, {28, "FINI_ARRAYSZ"}, {29, "RUNPATH"}, {30, "FLAGS"},
         {32, "PREINIT_ARRAY"}, {33, "PREINIT_ARRAYSZ"}, {34, "SYMTAB_SHNDX"}, {35, "RELRSZ"}, {36, "RELR"},
-        {37, "RELRENT"}, {0x6ffffef5, "GNU_HASH"}, {0x6ffffff0, "VERSYM"}, {0x6ffffff9, "RELACOUNT"},
+        {37, "RELRENT"}, {0x6ffffdf5, "GNU_PRELINKED"}, {0x6ffffdf6, "GNU_CONFLICTSZ"}, {0x6ffffdf7, "GNU_LIBLISTSZ"},
+        {0x6ffffdf8, "CHECKSUM"}, {0x6ffffdf9, "PLTPADSZ"}, {0x6ffffdfa, "MOVEENT"}, {0x6ffffdfb, "MOVESZ"},
+        {0x6ffffdfd, "POSFLAG_1"}, {0x6ffffdfe, "SYMINSZ"}, {0x6ffffdff, "SYMINENT"}, {0x6ffffef5, "GNU_HASH"},
+        {0x6ffffef6, "TLSDESC_PLT"}, {0x6ffffef7, "TLSDESC_GOT"}, {0x6ffffef8, "GNU_CONFLICT"},
+        {0x6ffffef9, "GNU_LIBLIST"}, {0x6ffffefa, "CONFIG"}, {0x6ffffefb, "DEPAUDIT"}, {0x6ffffefc, "AUDIT"},
+        {0x6ffffefd, "PLTPAD"}, {0x6ffffefe, "MOVETAB"}, {0x6ffffeff, "SYMINFO"}, {0x6ffffff0, "VERSYM"},
+        {0x6ffffff9, "RELACOUNT"},
         {0x6ffffffa, "RELCOUNT"}, {0x6ffffffb, "FLAGS_1"}, {0x6ffffffc, "VERDEF"}, {0x6ffffffd, "VERDEFNUM"},
-        {0x6ffffffe, "VERNEED"}, {0x6fffffff, "VERNEEDNUM"}};
+        {0x6ffffffe, "VERNEED"}, {0x6fffffff, "VERNEEDNUM"}, {0x7ffffffd, "AUXILIARY"}, {0x7fffffff, "FILTER"}};
     auto it = names.find(t);
     return it != names.end() ? std::string("DT_") + it->second : "DT " + hex(static_cast<std::uint64_t>(t));
 }
 
+using RelocationNames = std::map<std::uint32_t, const char*>;
+
+const RelocationNames kRelocX86_64 = {
+    {0, "NONE"}, {1, "64"}, {2, "PC32"}, {3, "GOT32"}, {4, "PLT32"}, {5, "COPY"}, {6, "GLOB_DAT"},
+    {7, "JUMP_SLOT"}, {8, "RELATIVE"}, {9, "GOTPCREL"}, {10, "32"}, {11, "32S"}, {16, "DTPMOD64"},
+    {12, "16"}, {13, "PC16"}, {14, "8"}, {15, "PC8"}, {17, "DTPOFF64"}, {18, "TPOFF64"}, {19, "TLSGD"}, {20, "TLSLD"},
+    {21, "DTPOFF32"}, {22, "GOTTPOFF"}, {23, "TPOFF32"}, {24, "PC64"}, {25, "GOTOFF64"}, {26, "GOTPC32"},
+    {32, "SIZE32"}, {33, "SIZE64"}, {34, "GOTPC32_TLSDESC"}, {35, "TLSDESC_CALL"}, {36, "TLSDESC"},
+    {37, "IRELATIVE"}, {38, "RELATIVE64"}, {41, "GOTPCRELX"}, {42, "REX_GOTPCRELX"}};
+const RelocationNames kReloc386 = {
+    {0, "NONE"}, {1, "32"}, {2, "PC32"}, {3, "GOT32"}, {4, "PLT32"}, {5, "COPY"}, {6, "GLOB_DAT"},
+    {7, "JMP_SLOT"}, {8, "RELATIVE"}, {9, "GOTOFF"}, {10, "GOTPC"}, {11, "32PLT"}, {14, "TLS_TPOFF"},
+    {15, "TLS_IE"}, {16, "TLS_GOTIE"}, {17, "TLS_LE"}, {18, "TLS_GD"}, {19, "TLS_LDM"}, {20, "16"}, {21, "PC16"},
+    {22, "8"}, {23, "PC8"}, {35, "TLS_DTPMOD32"}, {36, "TLS_DTPOFF32"}, {37, "TLS_TPOFF32"}, {38, "SIZE32"},
+    {39, "TLS_GOTDESC"}, {40, "TLS_DESC_CALL"}, {41, "TLS_DESC"}, {42, "IRELATIVE"}, {43, "GOT32X"}};
+const RelocationNames kRelocAArch64 = {
+    {0, "NONE"}, {257, "ABS64"}, {258, "ABS32"}, {259, "ABS16"}, {260, "PREL64"}, {261, "PREL32"}, {262, "PREL16"},
+    {274, "ADR_PREL_LO21"}, {275, "ADR_PREL_PG_HI21"}, {276, "ADR_PREL_PG_HI21_NC"}, {277, "ADD_ABS_LO12_NC"},
+    {278, "LDST8_ABS_LO12_NC"}, {279, "TSTBR14"}, {280, "CONDBR19"}, {282, "JUMP26"}, {283, "CALL26"},
+    {284, "LDST16_ABS_LO12_NC"}, {285, "LDST32_ABS_LO12_NC"}, {286, "LDST64_ABS_LO12_NC"},
+    {299, "LDST128_ABS_LO12_NC"}, {311, "ADR_GOT_PAGE"}, {312, "LD64_GOT_LO12_NC"}, {1024, "COPY"}, {1025, "GLOB_DAT"}, {1026, "JUMP_SLOT"}, {1027, "RELATIVE"},
+    {1028, "TLS_DTPMOD"}, {1029, "TLS_DTPREL"}, {1030, "TLS_TPREL"}, {1031, "TLSDESC"}, {1032, "IRELATIVE"}};
+const RelocationNames kRelocARM = {
+    {0, "NONE"}, {2, "ABS32"}, {3, "REL32"}, {13, "TLS_DESC"}, {17, "TLS_DTPMOD32"}, {18, "TLS_DTPOFF32"},
+    {19, "TLS_TPOFF32"}, {20, "COPY"}, {21, "GLOB_DAT"}, {22, "JUMP_SLOT"}, {23, "RELATIVE"}, {160, "IRELATIVE"}};
+const RelocationNames kRelocRiscV = {
+    {0, "NONE"}, {1, "32"}, {2, "64"}, {3, "RELATIVE"}, {4, "COPY"}, {5, "JUMP_SLOT"}, {6, "TLS_DTPMOD32"},
+    {7, "TLS_DTPMOD64"}, {8, "TLS_DTPREL32"}, {9, "TLS_DTPREL64"}, {10, "TLS_TPREL32"}, {11, "TLS_TPREL64"},
+    {12, "TLSDESC"}, {58, "IRELATIVE"}};
+const RelocationNames kRelocPPC64 = {
+    {0, "NONE"}, {1, "ADDR32"}, {19, "COPY"}, {20, "GLOB_DAT"}, {21, "JMP_SLOT"}, {22, "RELATIVE"},
+    {38, "ADDR64"}, {68, "DTPMOD64"}, {73, "TPREL64"}, {78, "DTPREL64"}, {248, "IRELATIVE"}};
+const RelocationNames kRelocPPC = {
+    {0, "NONE"}, {1, "ADDR32"}, {19, "COPY"}, {20, "GLOB_DAT"}, {21, "JMP_SLOT"}, {22, "RELATIVE"},
+    {68, "DTPMOD32"}, {73, "TPREL32"}, {78, "DTPREL32"}, {248, "IRELATIVE"}};
+const RelocationNames kRelocS390 = {
+    {0, "NONE"}, {4, "32"}, {9, "COPY"}, {10, "GLOB_DAT"}, {11, "JMP_SLOT"}, {12, "RELATIVE"}, {22, "64"},
+    {54, "TLS_DTPMOD"}, {55, "TLS_DTPOFF"}, {56, "TLS_TPOFF"}, {61, "IRELATIVE"}};
+const RelocationNames kRelocLoongArch = {
+    {0, "NONE"}, {1, "32"}, {2, "64"}, {3, "RELATIVE"}, {4, "COPY"}, {5, "JUMP_SLOT"}, {6, "TLS_DTPMOD32"},
+    {7, "TLS_DTPMOD64"}, {8, "TLS_DTPREL32"}, {9, "TLS_DTPREL64"}, {10, "TLS_TPREL32"}, {11, "TLS_TPREL64"},
+    {12, "IRELATIVE"}, {13, "TLS_DESC32"}, {14, "TLS_DESC64"}};
+
+struct RelocationTable {
+    std::uint16_t machine;
+    const char* prefix;
+    const RelocationNames* names;
+};
+const RelocationTable kRelocationTables[] = {
+    {62, "R_X86_64_", &kRelocX86_64},
+    {3, "R_386_", &kReloc386},
+    {183, "R_AARCH64_", &kRelocAArch64},
+    {40, "R_ARM_", &kRelocARM},
+    {243, "R_RISCV_", &kRelocRiscV},
+    {21, "R_PPC64_", &kRelocPPC64},
+    {20, "R_PPC_", &kRelocPPC},
+    {22, "R_390_", &kRelocS390},
+    {258, "R_LARCH_", &kRelocLoongArch},
+};
+
 std::string relocation_type_name(std::uint16_t machine, std::uint32_t type) {
-    static const std::map<std::uint32_t, const char*> x86_64 = {
-        {0, "NONE"}, {1, "64"}, {2, "PC32"}, {3, "GOT32"}, {4, "PLT32"}, {5, "COPY"}, {6, "GLOB_DAT"},
-        {7, "JUMP_SLOT"}, {8, "RELATIVE"}, {9, "GOTPCREL"}, {10, "32"}, {11, "32S"}, {16, "DTPMOD64"},
-        {17, "DTPOFF64"}, {18, "TPOFF64"}, {37, "IRELATIVE"}, {41, "GOTPCRELX"}, {42, "REX_GOTPCRELX"}};
-    static const std::map<std::uint32_t, const char*> i386 = {
-        {0, "NONE"}, {1, "32"}, {2, "PC32"}, {3, "GOT32"}, {4, "PLT32"}, {5, "COPY"}, {6, "GLOB_DAT"},
-        {7, "JMP_SLOT"}, {8, "RELATIVE"}, {14, "TLS_TPOFF"}, {35, "TLS_DTPMOD32"}, {36, "TLS_DTPOFF32"},
-        {42, "IRELATIVE"}};
-    static const std::map<std::uint32_t, const char*> aarch64 = {
-        {0, "NONE"}, {257, "ABS64"}, {1024, "COPY"}, {1025, "GLOB_DAT"}, {1026, "JUMP_SLOT"}, {1027, "RELATIVE"},
-        {1028, "TLS_DTPMOD"}, {1029, "TLS_DTPREL"}, {1030, "TLS_TPREL"}, {1031, "TLSDESC"}, {1032, "IRELATIVE"}};
-    const std::map<std::uint32_t, const char*>* table = machine == 62 ? &x86_64 : machine == 3 ? &i386
-                                                       : machine == 183 ? &aarch64 : nullptr;
-    const char* prefix = machine == 62 ? "R_X86_64_" : machine == 3 ? "R_386_" : "R_AARCH64_";
-    if (table)
-        if (auto it = table->find(type); it != table->end()) return std::string(prefix) + it->second;
+    for (const auto& t : kRelocationTables) {
+        if (t.machine != machine) continue;
+        if (auto it = t.names->find(type); it != t.names->end()) return std::string(t.prefix) + it->second;
+        break;
+    }
     return "type " + std::to_string(type);
 }
 
@@ -346,7 +460,7 @@ void ElfParser::name_sections() {
         Section out;
         out.index = static_cast<std::uint32_t>(i);
         out.name = s.name_text.empty() ? (i == 0 ? "<null>" : "<unnamed>") : s.name_text;
-        out.kind = section_type_name(s.type);
+        out.kind = section_type_name(machine_, s.type);
         out.type = s.type;
         out.offset = s.offset;
         out.size = s.type == SHT_NOBITS ? 0 : s.size;
@@ -423,7 +537,7 @@ void ElfParser::read_program_headers() {
 
         Section out;
         out.index = static_cast<std::uint32_t>(i);
-        out.kind = segment_type_name(p.type);
+        out.kind = segment_type_name(machine_, p.type);
         out.name = out.kind + "[" + std::to_string(i) + "]";
         out.id = "segment:" + out.kind + "#" + std::to_string(seen[p.type]++);
         out.type = p.type;
@@ -745,12 +859,15 @@ void ElfParser::parse_dynamic() {
     if (!strtab && link && *link < sh_.size() && sh_[*link].in_file) strtab = {{sh_[*link].offset, sh_[*link].size}};
 
     std::string needed, flags_text;
+    std::optional<std::uint64_t> textrel_offset;
     for (const auto& [t, v] : raw) {
         DynamicEntry d;
         d.tag = t;
         d.tag_name = dynamic_tag_name(t);
         d.value = v;
-        if (t == 1 || t == 14 || t == 15 || t == 29) {
+        const bool string_tag = t == 1 || t == 14 || t == 15 || t == 29 || t == 0x6ffffefa || t == 0x6ffffefb ||
+                                t == 0x6ffffefc || t == 0x7ffffffd || t == 0x7fffffff;
+        if (string_tag) {
             if (strtab) {
                 if (auto s = string_at(strtab->first, strtab->second, v)) d.text = *s;
                 else limited_("elf.dynamic.string", d.tag_name + " string offset " + hex(v) + " is invalid.", offset);
@@ -759,23 +876,34 @@ void ElfParser::parse_dynamic() {
             if (t == 14) add_property(a_, "SONAME", d.text);
             if (t == 15) add_property(a_, "RPATH", d.text);
             if (t == 29) add_property(a_, "RUNPATH", d.text);
+            if (t == 0x6ffffefc) add_property(a_, "Audit libraries", d.text);
+            if (t == 0x6ffffefb) add_property(a_, "Dependency audit libraries", d.text);
         } else if (t == 30) {
             d.text = join_flags_text(v, {{1, "ORIGIN"}, {2, "SYMBOLIC"}, {4, "TEXTREL"}, {8, "BIND_NOW"}, {0x10, "STATIC_TLS"}});
             if (v & 8) add_property(a_, "BIND_NOW", "set (DT_FLAGS)");
+            if ((v & 4) && !textrel_offset) textrel_offset = offset;
         } else if (t == 0x6ffffffb) {
             d.text = join_flags_text(v, {{1, "NOW"}, {2, "GLOBAL"}, {4, "GROUP"}, {8, "NODELETE"}, {0x10, "LOADFLTR"},
                                          {0x20, "INITFIRST"}, {0x40, "NOOPEN"}, {0x80, "ORIGIN"}, {0x100, "DIRECT"},
-                                         {0x400, "INTERPOSE"}, {0x800, "NODEFLIB"}, {0x1000, "NODUMP"},
+                                         {0x200, "TRANS"}, {0x400, "INTERPOSE"}, {0x800, "NODEFLIB"},
+                                         {0x1000, "NODUMP"}, {0x2000, "CONFALT"}, {0x4000, "ENDFILTEE"},
+                                         {0x8000, "DISPRELDNE"}, {0x10000, "DISPRELPND"}, {0x20000, "NODIRECT"},
+                                         {0x40000, "IGNMULDEF"}, {0x80000, "NOKSYMS"}, {0x100000, "NOHDR"},
+                                         {0x200000, "EDITED"}, {0x400000, "NORELOC"}, {0x800000, "SYMINTPOSE"},
+                                         {0x1000000, "GLOBAUDIT"}, {0x2000000, "SINGLETON"}, {0x4000000, "STUB"},
                                          {0x08000000, "PIE"}});
             if (v & 1) add_property(a_, "BIND_NOW", "set (DF_1_NOW)");
             if (v & 0x08000000) a_.file_type = "PIE executable";
         } else if (t == 24) {
             add_property(a_, "BIND_NOW", "set (DT_BIND_NOW)");
         } else if (t == 22) {
-            diag(a_, "elf.dynamic.textrel", "DT_TEXTREL: the image needs writable text relocations.", offset);
+            if (!textrel_offset) textrel_offset = offset;
         }
         a_.dynamic.push_back(std::move(d));
     }
+    if (textrel_offset)
+        diag(a_, "elf.dynamic.textrel", "DT_TEXTREL or DF_TEXTREL: the image needs writable text relocations.",
+             *textrel_offset);
     if (!needed.empty()) add_property(a_, "Needed libraries", needed);
     if (type_ == 3 && a_.file_type == "Shared object" && a_.property("Interpreter"))
         a_.file_type = "PIE executable (inferred from PT_INTERP)";
@@ -942,6 +1070,7 @@ std::string ElfParser::describe_note(const std::string& owner, std::uint32_t typ
             return std::string(osn) + " " + std::to_string(*d.u32(4)) + "." + std::to_string(*d.u32(8)) + "." +
                    std::to_string(*d.u32(12));
         }
+        case 2: type_name = "NT_GNU_HWCAP"; return hex_bytes(desc, 32);
         case 3: {
             type_name = "NT_GNU_BUILD_ID";
             auto id = hex_bytes(desc, 64);
@@ -963,12 +1092,20 @@ std::string ElfParser::describe_note(const std::string& owner, std::uint32_t typ
                     out += (out.empty() ? "" : "; ") + std::string("truncated property");
                     break;
                 }
+                // 0xc0000000 and up are processor-specific: the same value means
+                // different things on x86 and AArch64.
+                const bool x86 = machine_ == 3 || machine_ == 62, aarch64 = machine_ == 183;
                 std::string item;
-                if ((pr_type == 0xc0000002 || pr_type == 0xc0000000) && pr_size >= 4) {
-                    const auto bits = *d.u32(at + 8);
-                    item = pr_type == 0xc0000002
-                               ? "x86 feature: " + join_flags_text(bits, {{1, "IBT"}, {2, "SHSTK"}})
-                               : "AArch64 feature: " + join_flags_text(bits, {{1, "BTI"}, {2, "PAC"}});
+                if (pr_type == 0xc0000002 && x86 && pr_size >= 4) {
+                    item = "x86 feature: " + join_flags_text(*d.u32(at + 8), {{1, "IBT"}, {2, "SHSTK"}});
+                    add_property(a_, "x86 features (GNU property)", item.substr(13));
+                } else if (pr_type == 0xc0000000 && aarch64 && pr_size >= 4) {
+                    item = "AArch64 feature: " + join_flags_text(*d.u32(at + 8), {{1, "BTI"}, {2, "PAC"}});
+                    add_property(a_, "AArch64 features (GNU property)", item.substr(17));
+                } else if (pr_type == 1 && pr_size == pa) {
+                    item = "stack size " + hex(wide_ ? *d.u64(at + 8) : *d.u32(at + 8));
+                } else if (pr_type == 2 && pr_size == 0) {
+                    item = "no copy relocations on protected symbols";
                 } else {
                     item = "property " + hex(pr_type) + " (" + std::to_string(pr_size) + " bytes)";
                 }
@@ -981,6 +1118,26 @@ std::string ElfParser::describe_note(const std::string& owner, std::uint32_t typ
         }
         default: break;
         }
+    }
+    if (type == 1 && desc.size() >= 4 &&
+        (owner == "Android" || owner == "FreeBSD" || owner == "NetBSD" || owner == "OpenBSD")) {
+        const auto value = *d.u32(0);
+        if (owner == "Android") {
+            type_name = "NT_ANDROID_TYPE_IDENT";
+            add_property(a_, "Android API level", std::to_string(value));
+            return "API level " + std::to_string(value);
+        }
+        type_name = owner == "FreeBSD" ? "NT_FREEBSD_ABI_TAG" : owner == "NetBSD" ? "NT_NETBSD_IDENT" : "NT_OPENBSD_IDENT";
+        return owner + " version " + std::to_string(value);
+    }
+    if (owner == "stapsdt" && type == 3) {
+        // pc, base and semaphore addresses, then provider, probe name and argument strings.
+        type_name = "NT_STAPSDT";
+        const std::uint64_t words = wide_ ? 24 : 12;
+        const auto provider = d.cstring(words, desc.size());
+        const auto name = provider ? d.cstring(words + provider->size() + 1, desc.size()) : std::nullopt;
+        if (!provider || !name) return "truncated";
+        return "probe " + printable(*provider) + ":" + printable(*name);
     }
     if (owner == "Go" && type == 4) {
         type_name = "Go build ID";

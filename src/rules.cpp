@@ -1,5 +1,5 @@
-// A small, dependency-free rule language for byte patterns and structural
-// facts. It is deliberately much simpler than YARA (see docs/RULES.md):
+// A small rule language for byte patterns and structural facts, much
+// simpler than YARA (see docs/RULES.md):
 //
 //   rule NAME
 //     tags a b c                      (optional)
@@ -8,7 +8,10 @@
 //     text     $id = "literal"        (ASCII; \\ \" \n \t \xNN escapes)
 //     wide     $id = "literal"        (UTF-16LE of an ASCII literal)
 //     import   $id = kernel32.dll!VirtualAlloc   (case-insensitive; "*" as function = any)
-//     property $id = <key> contains <text>
+//     property $id = <key> contains|equals <text>
+//     section  $id = <name>                       (a section with this exact name exists)
+//     diagnostic $id = <code> | <prefix>.*      (the analysis reported this code)
+
 //     condition any | all | <N>       (N = at least N atoms match)
 //   end
 #include "binweaver/binweaver.hpp"
@@ -153,7 +156,8 @@ std::vector<Rule> parse_rules(std::string_view text, std::vector<std::string>& e
                 cur->min_matches = static_cast<std::size_t>(std::stoul(c));
             else err("condition must be any, all or a number");
             cur->all = c == "all";
-        } else if (keyword == "hex" || keyword == "text" || keyword == "wide" || keyword == "import" || keyword == "property") {
+        } else if (keyword == "hex" || keyword == "text" || keyword == "wide" || keyword == "import" ||
+                   keyword == "property" || keyword == "section" || keyword == "diagnostic") {
             const auto eq = line.find('=');
             const std::string id = trim(std::string_view(line).substr(keyword.size(), eq == std::string::npos ? std::string::npos : eq - keyword.size()));
             if (eq == std::string::npos || id.size() < 2 || id[0] != '$') {
@@ -181,6 +185,12 @@ std::vector<Rule> parse_rules(std::string_view text, std::vector<std::string>& e
                     }
                 }
                 atom.pattern = *parse_pattern(bytes, true, e);
+            } else if (keyword == "section" || keyword == "diagnostic") {
+                if (value.empty() || value.find_first_of(" \t") != std::string::npos) {
+                    err(id + ": expected a single " + keyword + " name");
+                    continue;
+                }
+                atom.value = value;
             } else if (keyword == "import") {
                 const auto bang = value.find('!');
                 if (bang == std::string::npos || bang == 0 || bang + 1 == value.size()) {
@@ -190,13 +200,20 @@ std::vector<Rule> parse_rules(std::string_view text, std::vector<std::string>& e
                 atom.library = lower(value.substr(0, bang));
                 atom.value = value.substr(bang + 1);
             } else {
-                const auto at = value.find(" contains ");
+                std::size_t at = std::string::npos;
+                for (const char* op : {"contains", "equals"}) {
+                    at = value.find(std::string(" ") + op + " ");
+                    if (at != std::string::npos) {
+                        atom.op = op;
+                        break;
+                    }
+                }
                 if (at == std::string::npos) {
-                    err(id + ": expected <key> contains <text>");
+                    err(id + ": expected <key> contains|equals <text>");
                     continue;
                 }
                 atom.key = trim(std::string_view(value).substr(0, at));
-                auto q = value.substr(at + 10);
+                auto q = value.substr(at + atom.op.size() + 2);
                 atom.value = trim(q);
                 if (atom.value.size() >= 2 && atom.value.front() == '"') {
                     auto v = quoted(atom.value, e);
@@ -229,7 +246,10 @@ std::vector<RuleMatch> match_rules(const std::vector<Rule>& rules, const Analysi
         if (rule.scope == "section") {
             scope.reset();
             for (const auto& s : a.sections)
-                if (s.name == rule.scope_section && s.file_range_valid && s.size) scope = ByteRange{s.offset, s.size};
+                if (s.name == rule.scope_section && s.file_range_valid && s.size) {
+                    scope = ByteRange{s.offset, s.size};
+                    break;
+                }
         } else if (rule.scope == "overlay") {
             scope.reset();
             for (const auto& r : a.structures)
@@ -251,9 +271,24 @@ std::vector<RuleMatch> match_rules(const std::vector<Rule>& rules, const Analysi
                         break;
                     }
                 }
+            } else if (atom.kind == "section") {
+                for (const auto& s : a.sections)
+                    if (s.name == atom.value) {
+                        hit = true;
+                        if (s.file_range_valid && s.size) where = s.offset;
+                        break;
+                    }
+            } else if (atom.kind == "diagnostic") {
+                const bool prefix = atom.value.size() > 2 && atom.value.ends_with(".*");
+                const std::string_view want = prefix ? std::string_view(atom.value).substr(0, atom.value.size() - 1)
+                                                     : std::string_view(atom.value);
+                hit = std::any_of(a.diagnostics.begin(), a.diagnostics.end(), [&](const Diagnostic& d) {
+                    return prefix ? d.code.starts_with(want) : d.code == want;
+                });
             } else if (atom.kind == "property") {
                 const auto* v = a.property(atom.key);
-                hit = v && lower(*v).find(lower(atom.value)) != std::string::npos;
+                hit = v && (atom.op == "equals" ? lower(*v) == lower(atom.value)
+                                                : lower(*v).find(lower(atom.value)) != std::string::npos);
             } else if (scope && f.contains(scope->offset, scope->size)) {
                 const auto span = f.bytes().subspan(static_cast<std::size_t>(scope->offset), static_cast<std::size_t>(scope->size));
                 if (auto at = find_pattern(span, atom.pattern, 0)) {

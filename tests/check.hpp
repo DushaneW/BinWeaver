@@ -1,6 +1,5 @@
 #pragma once
-// Minimal test harness. Unlike assert(), CHECK stays active in Release
-// builds (the previous test suite compiled to nothing under NDEBUG).
+// Minimal test harness. CHECK stays active in Release builds, unlike assert().
 #include <cstdlib>
 #include <functional>
 #include <iostream>

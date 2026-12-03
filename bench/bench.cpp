@@ -120,6 +120,9 @@ int main(int argc, char** argv) {
             bw::Sha256::set_hardware_enabled(prev);
         }
         row("json report", median_ms(repeat, [&] { (void)bw::json_report(a); }), 0);
+        row("html report", median_ms(repeat, [&] { (void)bw::html_report(a); }), 0);
+        row("sarif report", median_ms(repeat, [&] { (void)bw::sarif_report(a); }), 0);
+        row("markdown report", median_ms(repeat, [&] { (void)bw::markdown_report(a); }), 0);
         std::string err;
         const auto pattern = *bw::parse_pattern("de ad be ef ca fe ba be", false, err);  // usually absent: full scan
         row("find (8-byte pattern, full scan)", median_ms(repeat, [&] { (void)bw::find_pattern(mapped->bytes(), pattern, 0); }), n);

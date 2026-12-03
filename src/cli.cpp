@@ -328,7 +328,10 @@ int scan(const std::vector<std::filesystem::path>& inputs, bool recursive, const
                 ++heuristics[d.code];
             }
         }
-        if (r.error.empty()) ++formats[bw::format_name(r.a.format)];
+        if (r.error.empty()) {
+            const auto* other = r.a.property("Detected format");
+            ++formats[other ? "Unknown (" + *other + ")" : std::string(bw::format_name(r.a.format))];
+        }
         with_errors += errors > 0;
         const auto* sig = r.a.signatures.empty() ? nullptr : &r.a.signatures.front();
         signed_files += sig != nullptr;
@@ -352,7 +355,7 @@ int scan(const std::vector<std::filesystem::path>& inputs, bool recursive, const
         }
     }
     std::cout << "scanned " << rows.size() << " files (" << unreadable << " unreadable)\n";
-    for (const auto& [k, v] : formats) std::cout << "  " << std::left << std::setw(10) << k << v << '\n';
+    for (const auto& [k, v] : formats) std::cout << "  " << std::left << std::setw(10) << k << ' ' << v << '\n';
     std::cout << "with structural errors: " << with_errors << "\nembedded Authenticode signatures: " << signed_files
               << " (" << digest_mismatch << " with digest mismatch)\n";
     if (!heuristics.empty()) {

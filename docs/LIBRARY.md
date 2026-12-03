@@ -15,7 +15,7 @@ cmake --install build --prefix /opt/binweaver
 ```
 
 ```cmake
-find_package(BinWeaver 0.7 REQUIRED)
+find_package(BinWeaver 0.8 REQUIRED)
 target_link_libraries(app PRIVATE BinWeaver::core)
 ```
 

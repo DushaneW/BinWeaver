@@ -7,6 +7,6 @@ project(binweaver_consumer LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(BinWeaver 0.7 REQUIRED)
+find_package(BinWeaver 0.8 REQUIRED)
 add_executable(binweaver-summary main.cpp)
 target_link_libraries(binweaver-summary PRIVATE BinWeaver::core)
